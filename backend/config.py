@@ -43,6 +43,14 @@ def database_url(variable="DATABASE_URL", *, serverless=False):
         "require", "verify-ca", "verify-full",
     }:
         raise RuntimeError(f"{variable} requires TLS for non-loopback hosts")
+    if (
+        variable == "DATABASE_URL"
+        and url.host.endswith(".pooler.supabase.com")
+        and url.port == 6543
+        and url.query.get("sslmode") == "verify-full"
+        and "sslrootcert" not in url.query
+    ):
+        return url.update_query_dict({"sslrootcert": str(SUPABASE_CA)})
     return url
 
 
