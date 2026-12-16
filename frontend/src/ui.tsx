@@ -3,7 +3,8 @@ import * as Select from '@radix-ui/react-select'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useRef } from 'react'
 import { Bookmark as BookmarkIcon, Check, ChevronDown, ChevronUp, Languages, Search } from 'lucide-react'
-import { changeActivity, useLearning, type Bookmark, type TranslationMode } from './learner'
+import { useLearning, type TranslationMode } from './learner'
+import type { Bookmark } from './learningEvents'
 
 export function PageHeading({ label, title, description, action }: { label?: string; title: string; description?: string; action?: ReactNode }) {
   return <div className="page-heading">
@@ -124,13 +125,11 @@ export function Translation({ text, allowed = true }: { text?: string; allowed?:
 }
 
 export function SaveButton({ item }: { item: Bookmark }) {
-  const { activity } = useLearning()
+  const { activity, record } = useLearning()
   const saved = activity.bookmarks.some(bookmark => bookmark.href === item.href)
   return <button className="icon-button" aria-label={saved ? 'นำออกจากรายการบันทึก' : 'บันทึกไว้เรียน'} title={saved ? 'นำออกจากรายการบันทึก' : 'บันทึกไว้เรียน'}
-    aria-pressed={saved} onClick={() => changeActivity(current => ({ ...current,
-      bookmarks: current.bookmarks.some(bookmark => bookmark.href === item.href)
-        ? current.bookmarks.filter(bookmark => bookmark.href !== item.href) : [...current.bookmarks, item],
-    }))}><BookmarkIcon size={19} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" /></button>
+    aria-pressed={saved} onClick={() => void record({ type: 'bookmark', ...item, saved: !saved })}>
+    <BookmarkIcon size={19} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" /></button>
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

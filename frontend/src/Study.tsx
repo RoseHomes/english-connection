@@ -1,12 +1,12 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, List, Timer } from 'lucide-react'
 import type { Chapter, Feedback, Section, Step } from './api'
-import { CHAPTER_PATH, RESUME_KEY, readLocal, studyLink, writeLocal, type Workspace } from './routes'
+import { CHAPTER_PATH, libraryLink, readLocal, studyLink, writeLocal, type Workspace } from './routes'
 import { Loading, RequestError, useRequest } from './shared'
 import { AudioState, DialoguePlayer, Pair, Reader } from './LearningContent'
 import { Practice, results } from './Practice'
-import { markStep, useLearning } from './learner'
-import { TranslationControl } from './ui'
+import { useLearning } from './learner'
+import { SaveButton, TranslationControl } from './ui'
 
 export const stepNames = {
   explanation: 'คำอธิบาย', vocabulary_card: 'คำศัพท์', example_card: 'ตัวอย่าง',
@@ -15,8 +15,8 @@ export const stepNames = {
 
 type CheckpointFeedback = Feedback & { prompt: string; index: number }
 
-function Content({ step, chapter, endpoint, href, attemptKey, assessment, onAssessed }: {
-  step: Step; chapter: string; endpoint: string; href: string; attemptKey: string; assessment: boolean;
+function Content({ step, chapter, version, endpoint, href, attemptKey, assessment, onAssessed }: {
+  step: Step; chapter: string; version: string; endpoint: string; href: string; attemptKey: string; assessment: boolean;
   onAssessed: (feedback: CheckpointFeedback) => void
 }) {
   switch (step.type) {
@@ -24,7 +24,9 @@ function Content({ step, chapter, endpoint, href, attemptKey, assessment, onAsse
       return <p className="explanation">{step.data.text_th}</p>
     case 'vocabulary_card':
       return <>
-        <p className="muted" lang="en">{[step.data.pos, step.data.ipa_us].filter(Boolean).join(' · ')}</p>
+        <div className="resource-header"><p className="muted" lang="en">{[step.data.pos, step.data.ipa_us].filter(Boolean).join(' · ')}</p>
+          <SaveButton item={{ href: libraryLink('vocabulary', chapter, step.data.id), title: step.data.en, detail: 'คำศัพท์ · ' + step.data.pos }} />
+        </div>
         <div className="vocab-feature"><Pair {...step.data} /></div>
         <div className="example"><span className="field-label">ตัวอย่างการใช้</span><Pair en={step.data.example_en} th={step.data.example_th} /></div>
         <AudioState state={step.data.media_state} url={step.data.audio_url} />
@@ -36,7 +38,7 @@ function Content({ step, chapter, endpoint, href, attemptKey, assessment, onAsse
     case 'dialogue_card':
       return <DialoguePlayer dialogue={step.data} />
     case 'exercise':
-      return <Practice data={step.data} endpoint={endpoint} chapter={chapter} href={href} attemptKey={attemptKey} assessment={assessment}
+      return <Practice data={step.data} endpoint={endpoint} chapter={chapter} version={version} href={href} attemptKey={attemptKey} assessment={assessment}
         onResult={assessment ? feedback => onAssessed({ ...feedback, prompt: step.data.prompt, index: step.index }) : undefined} />
     default:
       return <p role="status" className="notice">เนื้อหารูปแบบนี้ยังเปิดใช้ไม่ได้</p>
@@ -59,7 +61,7 @@ function StudyStep({ chapter, work, title, sections, objective, minutes, assesse
   chapter: Chapter; work: Workspace; title: string; sections: Section[]; objective?: string; minutes?: number;
   assessed: Record<string, CheckpointFeedback>; onAssessed: (key: string, feedback: CheckpointFeedback) => void
 }) {
-  const { activity } = useLearning()
+  const { activity, record } = useLearning()
   const [finished, setFinished] = useState(false)
   const path = '/chapters/' + work.chapter + '/' + work.kind + '/' + encodeURIComponent(work.id) + '/steps/' + work.index
   const version = '?version=' + chapter.version
@@ -70,18 +72,20 @@ function StudyStep({ chapter, work, title, sections, objective, minutes, assesse
   const recorded = activity.study[sessionKey]
   const assessment = work.kind === 'checkpoint'
   const href = studyLink(work)
+  const recordedHref = useRef('')
   const history = [...new Map(activity.attempts.filter(item => item.key.startsWith(sessionKey + ':'))
     .map(item => [item.key, item])).values()]
   const feedback = Object.entries(assessed).filter(([key]) => key.startsWith(sessionKey + ':'))
     .map(([, value]) => value).sort((a, b) => a.index - b.index)
   useEffect(() => {
-    if (step) {
-      writeLocal(RESUME_KEY, { ...work, title, version: chapter.version })
-      markStep(sessionKey, step.index, step.total, false)
+    if (step && recordedHref.current !== sessionKey + ':' + step.index) {
+      recordedHref.current = sessionKey + ':' + step.index
+      void record({ type: 'study', key: sessionKey, seen: [step.index], done: false,
+        resume: { chapter: work.chapter, kind: work.kind, id: work.id, index: work.index, title, version: chapter.version } })
       window.scrollTo(0, 0)
       heading.current?.focus()
     }
-  }, [chapter.version, sessionKey, step, title, work])
+  }, [chapter.version, record, sessionKey, step, title, work])
   useEffect(() => { if (finished) finishedHeading.current?.focus() }, [finished])
 
   const chapterHref = CHAPTER_PATH + chapter.id
@@ -119,7 +123,7 @@ function StudyStep({ chapter, work, title, sections, objective, minutes, assesse
           <div className="lesson-body">
             <section className="study-panel">
               <div className="activity-heading"><span className="feature-icon"><BookOpen size={21} /></span><h2 ref={heading} tabIndex={-1}>{stepNames[step.type]}</h2></div>
-              <Content step={step} chapter={chapter.id} endpoint={path + '/answer' + version} href={href}
+              <Content step={step} chapter={chapter.id} version={chapter.version} endpoint={path + '/answer' + version} href={href}
                 attemptKey={sessionKey + ':' + step.index} assessment={assessment}
                 onAssessed={feedback => onAssessed(sessionKey + ':' + step.index, feedback)} />
             </section>
@@ -127,7 +131,11 @@ function StudyStep({ chapter, work, title, sections, objective, minutes, assesse
               {step.index > 0 ? <a className="button" href={studyLink({ ...work, index: step.index - 1 })}><ArrowLeft size={16} />ก่อนหน้า</a> : <span />}
               {step.index + 1 < step.total
                 ? <a className="button primary" href={studyLink({ ...work, index: step.index + 1 })}>ถัดไป <ArrowRight size={17} /></a>
-                : <button className="primary" onClick={() => { markStep(sessionKey, step.index, step.total, true); setFinished(true) }}>ดูสรุป <Check size={18} /></button>}
+                : <button className="primary" onClick={() => {
+                  const seen = [...new Set([...(recorded?.seen ?? []), step.index])]
+                  void record({ type: 'study', key: sessionKey, seen: [step.index], done: seen.length === step.total })
+                  setFinished(true)
+                }}>ดูสรุป <Check size={18} /></button>}
             </div>
           </div>
           {sections.length > 1 && <details className="lesson-outline" open={readLocal('english-connection.lesson-outline', matchMedia('(min-width: 921px)').matches)}

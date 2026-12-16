@@ -1,6 +1,6 @@
 # Database schema
 
-The application owns a private schema named `english_connection`. The Supabase catalog verifies **15 tables**, including the Alembic version marker, and **48 validated constraints** (15 primary keys, 18 foreign keys, 13 unique constraints, and 2 checks). The 132-chapter source uses the same chapter, exercise and step contracts as the earlier 101-chapter snapshot. Revision `0002_private_acl` changes privileges. It adds no content tables or columns.
+The application owns a private schema named `english_connection`. The Supabase catalog verifies **16 tables** and **51 validated constraints** after revision `0003_learning_events`. The learner migration adds an event table and an index. The 132 published chapters and their content table definitions did not change.
 
 | Table | Purpose and relationships |
 | --- | --- |
@@ -19,13 +19,15 @@ The application owns a private schema named `english_connection`. The Supabase c
 | `assessment` | Holds the aggregate chapter checkpoint and formative assessments, including their ordered activity references. |
 | `review_set` | Preserves scheduled review-day definitions and their ordered activity references. |
 | `media` | Holds media requests, state and text hash, plus optional locale, voice, generation version and storage key. A check constraint restricts the state. |
+| `learning_event` | Stores an account's typed study, bookmark, attempt, resume and review-rating events. The primary key is the Auth user ID and client-generated event UUID. A per-user cursor index supports incremental sync. The foreign key to `auth.users` deletes the events when the Auth user is deleted. |
 
 Chapter-scoped record tables use a composite primary key of chapter, revision and source ID and a unique position within that revision. The importer checks the nested JSON references and prerequisite graph. The database enforces the declared relational foreign keys independently. The read-only verification tool compares each published row and archive against the validated source and reports the catalog constraints.
 
 ## Roles and transport
 
 - The migration role owns the schema. The import role can insert the content records, read the source revision data needed for version checks, and update the publication pointer. The runtime role can read the API projections and grading data. It cannot read the raw source archive or write content.
-- The private schema grants no usage to `PUBLIC`, `anon`, `authenticated`, `authenticator`, or `service_role`. The Supabase Auth schema remains managed by Supabase. Account-owned tables and RLS policies belong to the later authenticated-learning implementation.
+- The private schema grants no usage to `PUBLIC`, `anon`, `authenticated`, `authenticator`, or `service_role`. The runtime role additionally has SELECT and INSERT on `learning_event` and usage of its identity sequence. The import role has no access to learner data.
+- FastAPI verifies the bearer token and confirmed email with Supabase Auth, then sets the verified UUID in the current database transaction. The API filters by that UUID and forced row-level security checks it independently for reads and writes. Transactions without a learner UUID see zero rows. The runtime role has no learner UPDATE or DELETE grant.
 - The local Supabase configuration uses the shared session pooler. Vercel uses the shared transaction pooler with the same restricted runtime role, `sslmode=verify-full`, and the bundled public Supabase CA. Client TLS and database-session TLS describe different segments of the connection. See [Supabase PostgreSQL connection documentation](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
 Run `python -m scripts.verify_content --report local/content-verification.json` with the server-only migration URL to compare the database to the source without changing either.

@@ -1,6 +1,6 @@
 # English Connection
 
-A Thai-first workspace for the source curriculum. React and Vite serve the interface, and FastAPI serves study content and grades exercises using PostgreSQL. Learners can resume lessons, browse the curriculum and skill libraries, complete practice and checkpoints, and save material for review. Preferences, bookmarks, step visits, and recent attempts are scoped to this browser.
+A Thai-first workspace for the source curriculum. React and Vite serve the interface, and FastAPI serves study content and grades exercises using PostgreSQL. Learners can study as guests or use a verified Supabase account to sync progress, bookmarks, mistakes and daily spaced review across devices. Display preferences stay in the browser.
 
 - [Content audit](docs/content-audit.md)
 - [Architecture and database plan](docs/architecture.md)
@@ -26,7 +26,16 @@ Add **`DATABASE_URL`** as a sensitive Production environment variable. In Supaba
 
 The validation connection used hostname-verified TLS to the pooler. PostgreSQL reported the pooler's database connection as unencrypted. The project owner can enable **Enforce SSL on incoming connections** in Supabase **Database → Settings → SSL Configuration** if encryption is required on both segments. Supabase restarts the database when applying this setting. [Supabase pooler TLS guidance](https://supabase.com/kb/troubleshooting/pg_stat_ssl-shows-ssl-false-when-connecting-via-the-connection-pooler-59edc3)
 
-Set the Vercel build variable **`VERCEL_FASTAPI_STATIC_CDN`** to **`1`** in each deployed environment. This enables the Python builder's CDN promotion for the compiled React app. Vercel serves it on the same origin as the FastAPI function. The browser calls relative `/api/v1/*` URLs. Existing hash links continue to work and direct paths such as `/curriculum/ec-v01-u01` open the same chapter. Published content and server-side grading use Supabase. Browser progress remains local to the deployment origin.
+Set the Vercel build variable **`VERCEL_FASTAPI_STATIC_CDN`** to **`1`** in each deployed environment. This enables the Python builder's CDN promotion for the compiled React app. Vercel serves it on the same origin as the FastAPI function. The browser calls relative `/api/v1/*` URLs. Existing hash links continue to work and direct paths such as `/curriculum/ec-v01-u01` open the same chapter.
+
+### Enable accounts and email
+
+1. Apply Alembic revision `0003_learning_events` with the private migration URL after verifying the target. Confirm that `ec_runtime` has the grants in `scripts/grant_runtime.sql`. Keep `english_connection` out of Supabase Data API exposed schemas.
+2. Set **`SUPABASE_URL`** to the HTTPS project URL and **`SUPABASE_PUBLISHABLE_KEY`** to the project's `sb_publishable_…` key in Vercel's runtime environment and the ignored local `.env` when needed. Use the same Supabase project as `DATABASE_URL`. The account config route sends these public values to the browser. Service-role credentials and JWT signing keys are never required by the app.
+3. In Supabase Authentication, enable the email provider, sign-ups and **Confirm email**. Enable **Secure email change** and set the minimum password length to at least eight. Set **Site URL** to the canonical production origin and allow the exact URLs `https://YOUR_HOST/?auth=confirm` and `https://YOUR_HOST/?auth=recovery`. Add the corresponding explicit URLs for authorized development or preview origins. [Supabase password auth](https://supabase.com/docs/guides/auth/passwords) · [Redirect URL settings](https://supabase.com/docs/guides/auth/redirect-urls)
+4. Set up custom SMTP with a verified sender domain for production. Keep the Supabase confirmation URL in the signup, recovery and email-change templates. Disable click tracking for these links at the email provider. Verify delivery and complete one signup and reset using the production origin. [SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+
+Guests can keep learning when account configuration is absent. To import prior progress, sign in on the original browser and use **นำเข้าความคืบหน้า** in Settings. Pending changes stay in the signed-in account's browser queue and retry when the device reconnects or the learner selects retry. Account pages read from the local account cache while offline.
 
 The read-only `backend/data/review-index.json` is a deployment input. It contains chapter revisions, review notes, and exercise IDs. When publishing a new curriculum edition, run `python -m scripts.review_index` from a private checkout with the source chapters and include the refreshed index with the application. The production build uses the bundled index and FastAPI serves a review set only when its revision matches Supabase.
 
@@ -104,7 +113,9 @@ The browser tests use installed Chrome and expect the running frontend, FastAPI,
 
 For a production-style smoke test, install `requirements.lock` for the local Uvicorn runner and build the frontend. Export the **transaction-pooler** `DATABASE_URL` in the shell, then run `.venv/Scripts/python -m uvicorn backend.vercel:app --host 127.0.0.1 --port 8080`. This serves the compiled files and API on port 8080 without Vite's development proxy.
 
-The PostgreSQL tests require a separate migrated database whose name ends in `_test`. They write only synthetic records to it and use unique IDs on each run. Set `TEST_DATABASE_URL` to its migration-role URL. To exercise privilege checks, also grant `ec_runtime` access in that database using the grants script and set `TEST_RUNTIME_DATABASE_URL` to its runtime-role URL. Missing test URLs cause the relevant integration tests to skip.
+The PostgreSQL tests require a separate migrated database whose name ends in `_test`. They use synthetic records. Set `TEST_DATABASE_URL` to its migration-role URL and `TEST_RUNTIME_DATABASE_URL` to its restricted runtime URL. For learner foreign key tests, initialize the Supabase Auth schema in the isolated database before migrating. Missing test URLs cause the relevant integration tests to skip.
+
+For the real Auth browser test, point `EC_BROWSER_URL` at a running app backed by an isolated Supabase Auth and PostgreSQL instance with the curriculum imported, and set `EC_TEST_MAILPIT` to its Mailpit HTTP origin. The test creates randomized accounts and follows actual signup and recovery email links. Use a disposable mail sink and Auth instance for this test.
 
 ## Supabase-backed development
 
@@ -121,5 +132,5 @@ docker exec english-connection-local pg_dump -U postgres -d english_connection_l
 docker cp english-connection-local:/tmp/english_connection.dump local/english_connection.dump
 ```
 
-Validate backup restoration in a fresh, separately named database first. Copy the dump into the restore container, then run `pg_restore --exit-on-error --no-owner --no-privileges --dbname <fresh-database> /tmp/english_connection.dump`. Reapply reviewed role grants, verify the Alembic marker, and compare chapter IDs and published version hashes against the source inventory. When account-based learning is added, capture the learner store and the related Supabase Auth backup as part of recovery.
+Validate backup restoration in a fresh, separately named database first. Restore the corresponding Supabase Auth data before the learner foreign key, then restore the app schema and reapply reviewed role grants. Verify the Alembic marker and compare chapter IDs and published version hashes against the source inventory. Restore learner events and Auth subjects from the same backup point.
 

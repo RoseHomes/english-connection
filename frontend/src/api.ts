@@ -39,7 +39,7 @@ export type ReviewSet = { id: string; day: number; note_th: string; exercise_ids
 export type Library<T> = { version: string; items: T[] }
 export type Step = { index: number; total: number } & (
   | { type: 'explanation'; data: { text_th: string } }
-  | { type: 'vocabulary_card'; data: TextPair & { pos: string; ipa_us?: string | null; example_en: string; example_th: string } }
+  | { type: 'vocabulary_card'; data: Vocabulary }
   | { type: 'example_card'; data: TextPair }
   | { type: 'reading_card'; data: TextPair & { questions: string[] } }
   | { type: 'dialogue_card'; data: { title_th: string; turns: (TextPair & { speaker: string })[] } }

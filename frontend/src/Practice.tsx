@@ -1,7 +1,7 @@
 ﻿import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { CheckCircle2, CircleHelp, Headphones, RotateCcw } from 'lucide-react'
 import { ApiError, request, type Exercise, type Feedback } from './api'
-import { changeActivity } from './learner'
+import { useLearning } from './learner'
 import { AudioState, Reader, Recorder } from './LearningContent'
 import { libraryLink } from './routes'
 
@@ -30,10 +30,11 @@ export const exerciseNames: Record<string, string> = {
 const longAnswer = new Set(['dialogue_response', 'error_correction', 'open_response', 'proofreading', 'self_explanation',
   'situation_response', 'translate_dialogue', 'translate_th_en', 'translation'])
 
-export function Practice({ data, endpoint, chapter, href, attemptKey, assessment = false, onResult }: {
-  data: Exercise; endpoint: string; chapter: string; href: string; attemptKey: string; assessment?: boolean;
+export function Practice({ data, endpoint, chapter, version, href, attemptKey, assessment = false, onResult }: {
+  data: Exercise; endpoint: string; chapter: string; version: string; href: string; attemptKey: string; assessment?: boolean;
   onResult?: (feedback: Feedback) => void
 }) {
+  const { record } = useLearning()
   const [response, setResponse] = useState(() => data.type === 'proofreading'
     ? /[:：]\s*(.+)$/s.exec(data.prompt)?.[1] ?? '' : '')
   const [picked, setPicked] = useState<number[]>([])
@@ -70,8 +71,8 @@ export function Practice({ data, endpoint, chapter, href, attemptKey, assessment
       if (active.signal.aborted) return
       setFeedback(result)
       onResult?.(result)
-      changeActivity(state => ({ ...state, attempts: [...state.attempts,
-        { key: attemptKey, href, title: data.prompt, result: result.result, at: Date.now() }].slice(-3000) }))
+      void record({ type: 'attempt', key: attemptKey, href, title: data.prompt, result: result.result,
+        exercise: { chapter, version, id: data.id } })
     } catch (failure) {
       if (!active.signal.aborted) setError(failure instanceof ApiError && failure.status === 409
         ? 'เนื้อหาเปลี่ยนแปลงแล้ว โปรดเปิดบทใหม่' : 'ตรวจคำตอบไม่สำเร็จ โปรดลองอีกครั้ง')

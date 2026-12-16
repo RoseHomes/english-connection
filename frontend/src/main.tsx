@@ -3,12 +3,16 @@ import { createRoot } from 'react-dom/client'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowLeft, ArrowRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumnIncreasing, ChevronRight,
   CircleCheck, ClipboardCheck, Compass, GraduationCap, Headphones, Languages, Layers, Menu, MessagesSquare,
-  Mic, Moon, PanelLeftClose, PanelLeftOpen, PencilLine, RotateCcw, Settings, Sun, X, type LucideIcon } from 'lucide-react'
+  Mic, Moon, PanelLeftClose, PanelLeftOpen, PencilLine, RotateCcw, Settings, Sun, UserRound, X, type LucideIcon } from 'lucide-react'
+import { useAccount, type AccountState } from './account'
+import { AccountPanel } from './AccountPanel'
 import type { Chapter } from './api'
 import { CatalogContext, useCatalog } from './catalog'
-import { ACTIVITY, LearningContext, PREFERENCES, readActivity, readPreferences, useLearning } from './learner'
+import { LearningContext, PREFERENCES, readPreferences, useLearning } from './learner'
+import { dailyQueue, mastery } from './learningEvents'
+import { useLearningStore } from './learningStore'
 import { libraryNames, SkillPage, SkillPractice } from './Libraries'
-import { CHAPTER_PATH, libraryLink, parseRoute, readLocal, savedResume, studyLink, writeLocal, type Destination, type Route } from './routes'
+import { CHAPTER_PATH, libraryLink, parseRoute, readLocal, studyLink, writeLocal, type Destination, type Route } from './routes'
 import { Loading, RequestError, useRequest } from './shared'
 import { Study } from './Study'
 import { Empty, matches, PageHeading, Picker, SaveButton, SearchField, TranslationControl } from './ui'
@@ -49,8 +53,7 @@ function Navigation({ active, close }: { active: string; close?: () => void }) {
 
 function Home() {
   const { value, error, retry } = useCatalog()
-  const { activity } = useLearning()
-  const resume = savedResume()
+  const { activity, resume, cards, status } = useLearning()
   const active = value?.find(item => item.id === resume?.chapter) ?? value?.[0]
   const resumeData = useRequest<Chapter>(resume ? '/chapters/' + resume.chapter : '')
   const sameVersion = resumeData.value?.version === resume?.version
@@ -60,7 +63,7 @@ function Home() {
     { page: 'vocabulary', icon: Layers, text: 'นึกคำศัพท์จากตัวอย่างจริง', tone: 'violet' },
     { page: 'reading', icon: BookOpenText, text: 'อ่านเรื่องสั้นพร้อมอภิธานศัพท์', tone: 'teal' },
     { page: 'writing', icon: PencilLine, text: 'ลองเรียงคำและเขียนประโยค', tone: 'amber' },
-    { page: 'review', icon: RotateCcw, text: 'ทบทวนจากชุดฝึกประจำบท', tone: 'rose' },
+    { page: 'review', icon: RotateCcw, text: dailyQueue(cards, Date.now()).length + ' รายการถึงเวลาทบทวน', tone: 'rose' },
   ]
   return <>
     <PageHeading label="YOUR LEARNING SPACE" title="พื้นที่เรียนของคุณ" description="เรียนจากบทเรียนจริง แล้วฝึกใช้ภาษาในแบบของคุณ" />
@@ -86,7 +89,7 @@ function Home() {
       </section>
       <section className="home-progress">
         <div className="resource-header"><span className="feature-icon"><ChartNoAxesColumnIncreasing size={22} /></span><a className="icon-button" href="#/progress" aria-label="ดูความคืบหน้า"><ArrowRight size={18} /></a></div>
-        <h2>ความคืบหน้าของฉัน</h2><p>ข้อมูลในเบราว์เซอร์นี้</p>
+        <h2>ความคืบหน้าของฉัน</h2><p>{status === 'guest' ? 'ข้อมูลในเบราว์เซอร์นี้' : 'ข้อมูลในบัญชีของคุณ'}</p>
         <div className="home-stats"><div><strong>{done}</strong><span>บทเรียนที่จบ</span></div><div><strong>{attempts}</strong><span>คำตอบที่ส่ง</span></div></div>
       </section>
     </div>
@@ -148,9 +151,8 @@ function Curriculum() {
 }
 
 function ChapterView({ chapter }: { chapter: Chapter }) {
-  const { activity } = useLearning()
+  const { activity, resume } = useLearning()
   const { value } = useCatalog()
-  const resume = savedResume()
   const canResume = resume?.chapter === chapter.id && resume.version === chapter.version
   const first = chapter.lessons.find(item => item.size > 0)
   const action = canResume ? studyLink(resume) : first ? studyLink({ chapter: chapter.id, kind: 'lesson', id: first.id, index: 0 }) : ''
@@ -201,7 +203,7 @@ function Learning({ route }: { route: Extract<Route, { page: 'study' | 'chapter'
 }
 
 function ProgressPage() {
-  const { activity } = useLearning()
+  const { activity, reviewTimes, cards, status } = useLearning()
   const { value } = useCatalog()
   const [period, setPeriod] = useState('all')
   const from = period === 'all' ? 0 : Date.now() - Number(period) * 86400000
@@ -209,14 +211,19 @@ function ProgressPage() {
   const visited = Object.entries(activity.study).filter(([, item]) => item.at >= from)
   const finished = visited.filter(([key, item]) => item.done && key.split(':')[2] === 'lesson').length
   const total = value?.reduce((sum, item) => sum + (item.lesson_count ?? 0), 0)
+  const correct = scored.filter(item => ['correct', 'matches_reference'].includes(item.result)).length
+  const graded = scored.filter(item => item.result !== 'self_review').length
   return <>
-    <PageHeading title="ความคืบหน้า" label="PROGRESS" description="การเปิดบทเรียนและคำตอบล่าสุดสูงสุด 3,000 ครั้งในเบราว์เซอร์นี้" />
+    <PageHeading title="ความคืบหน้า" label="PROGRESS" description={status === 'guest' ? 'สถิติการเรียนในเบราว์เซอร์นี้' : 'สถิติการเรียนจากอุปกรณ์ที่เชื่อมกับบัญชีของคุณ'} />
     <div className="filter-bar"><Picker label="ช่วงเวลา" value={period} onChange={setPeriod}
       options={[{ value: 'all', label: 'ทั้งหมด' }, { value: '7', label: '7 วันที่ผ่านมา' }, { value: '30', label: '30 วันที่ผ่านมา' }]} /></div>
     <div className="metric-grid">
       <article><CircleCheck size={23} /><strong>{finished}{total != null && <small> / {total}</small>}</strong><span>บทเรียนที่เปิดครบทุกขั้นและดูสรุป</span></article>
       <article><PencilLine size={23} /><strong>{scored.length}</strong><span>ครั้งที่ส่งคำตอบ</span></article>
-      <article><ClipboardCheck size={23} /><strong>{scored.filter(item => ['correct', 'matches_reference'].includes(item.result)).length}</strong><span>ครั้งที่ถูกหรือตรงคำตอบอ้างอิง</span></article>
+      <article><ClipboardCheck size={23} /><strong>{graded ? Math.round(100 * correct / graded) + '%' : '—'}</strong><span>ตอบถูกหรือตรงคำตอบอ้างอิง {correct} / {graded}</span></article>
+      <article><RotateCcw size={23} /><strong>{reviewTimes.filter(at => at >= from).length}</strong><span>ครั้งที่ทบทวน</span></article>
+      <article><Layers size={23} /><strong>{cards.filter(card => card.kind === 'vocabulary' && mastery(card) === 'mastered').length}</strong><span>คำศัพท์ที่จำได้ระยะยาวทั้งหมด</span></article>
+      <article><CircleCheck size={23} /><strong>{scored.filter(item => item.result === 'incorrect').length}</strong><span>ครั้งที่ตอบผิด</span></article>
     </div>
     <section className="resource-panel"><h2>คำตอบล่าสุด</h2>
       {scored.length ? <ul className="simple-list">{scored.slice(-12).reverse().map((item, index) => <li key={item.at + ':' + index}>
@@ -228,20 +235,24 @@ function ProgressPage() {
 }
 
 function SavedPage() {
-  const { activity } = useLearning()
-  return <><PageHeading title="รายการบันทึก" label="SAVED" description="เนื้อหาที่เก็บไว้ในเบราว์เซอร์นี้" />
+  const { activity, cards, status } = useLearning()
+  const vocabulary = new Map(cards.filter(card => card.kind === 'vocabulary').map(card => [card.href, card]))
+  return <><PageHeading title="รายการบันทึก" label="SAVED" description={status === 'guest' ? 'เนื้อหาที่เก็บไว้ในเบราว์เซอร์นี้' : 'เนื้อหาที่เก็บไว้ในบัญชีของคุณ'} />
     {activity.bookmarks.length ? <section className="resource-panel"><ul className="saved-list">{activity.bookmarks.map(item => <li key={item.href}>
-      <a href={item.href}><strong>{item.title}</strong><small>{item.detail}</small></a><SaveButton item={item} />
+      <a href={item.href}><strong>{item.title}</strong><small>{item.detail}{vocabulary.has(item.href) &&
+        ' · ' + ({ new: 'คำใหม่', learning: 'กำลังฝึกจำ', mastered: 'จำได้ระยะยาว' })[mastery(vocabulary.get(item.href)!)]}</small></a><SaveButton item={item} />
     </li>)}</ul></section> : <Empty title="ยังไม่มีรายการบันทึก">
       <p>ใช้ปุ่มบันทึกในหน้าบท คำศัพท์ หรือบทอ่าน เพื่อกลับมาเรียนภายหลัง</p><a className="button primary" href="#/vocabulary">ค้นคำศัพท์</a>
     </Empty>}
   </>
 }
 
-function SettingsPage() {
+function SettingsPage({ account }: { account: AccountState }) {
   const { prefs, change } = useLearning()
   const row = (title: string, detail: string, control: ReactNode) => <div className="setting-row"><div><h2>{title}</h2><p>{detail}</p></div>{control}</div>
-  return <><PageHeading title="ตั้งค่า" label="SETTINGS" description="การตั้งค่านี้ใช้กับเบราว์เซอร์ปัจจุบัน" />
+  return <><PageHeading title="ตั้งค่า" label="SETTINGS" />
+    <AccountPanel key={account.session?.user.id ?? 'guest'} account={account} />
+    {!account.recovery &&
     <section className="resource-panel settings-panel">
       {row('รูปแบบหน้าจอ', 'เลือกโหมดสว่างหรือโหมดมืด', <Picker label="ธีม" value={prefs.dark ? 'dark' : 'light'} onChange={value => change({ dark: value === 'dark' })}
         options={[{ value: 'light', label: 'สว่าง' }, { value: 'dark', label: 'มืด' }]} />)}
@@ -251,7 +262,7 @@ function SettingsPage() {
         onChange={value => change({ sessionSize: Number(value) as 5 | 10 | 15 })} />)}
       {row('เสียงและไมโครโฟน', 'ตั้งความเร็วเริ่มต้นสำหรับเสียงอ้างอิงเมื่อมีไฟล์พร้อมเล่น', <Picker label="ความเร็วเริ่มต้น" value={prefs.audioSpeed}
         onChange={audioSpeed => change({ audioSpeed })} options={['0.75', '1', '1.25'].map(value => ({ value, label: value + '×' }))} />)}
-    </section>
+    </section>}
   </>
 }
 
@@ -259,7 +270,8 @@ function App() {
   const [route, setRoute] = useState(() => parseRoute(location.hash))
   const [drawer, setDrawer] = useState(false)
   const [prefs, setPrefs] = useState(readPreferences)
-  const [activity, setActivity] = useState(readActivity)
+  const account = useAccount()
+  const learning = useLearningStore(account.recovery ? null : account.session, account.ready)
   const catalog = useRequest<import('./api').ChapterCard[]>('/catalog')
   useEffect(() => {
     const handleHash = () => {
@@ -271,15 +283,9 @@ function App() {
         requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
       }
     }
-    const updateActivity = (event: Event) => setActivity((event as CustomEvent<ReturnType<typeof readActivity>>).detail)
-    const sync = (event: StorageEvent) => { if (event.key === ACTIVITY) setActivity(readActivity()) }
     window.addEventListener('hashchange', handleHash)
-    window.addEventListener('study-activity', updateActivity)
-    window.addEventListener('storage', sync)
     return () => {
       window.removeEventListener('hashchange', handleHash)
-      window.removeEventListener('study-activity', updateActivity)
-      window.removeEventListener('storage', sync)
     }
   }, [])
   useEffect(() => {
@@ -289,20 +295,21 @@ function App() {
   const active = navActive(route)
   const label = navigation.flatMap(group => group.items).find(([id]) => id === active)?.[1]
   let content: ReactNode
-  if (route.page === 'home') content = <Home />
+  if (account.recovery || (route.page === 'library' && route.destination === 'settings')) content = <SettingsPage account={account} />
+  else if (!learning.ready) content = <Loading />
+  else if (route.page === 'home') content = <Home />
   else if (route.page === 'curriculum') content = <Curriculum />
   else if (route.page === 'chapter' || route.page === 'study') content = <Learning route={route} />
   else if (route.page === 'practice') content = <SkillPractice key={location.hash} {...route} />
-  else if (route.destination === 'settings') content = <SettingsPage />
   else if (route.destination === 'progress') content = <ProgressPage />
   else if (route.destination === 'saved') content = <SavedPage />
   else content = <SkillPage key={route.destination} {...route} />
-  return <LearningContext.Provider value={{ prefs, activity, change: patch => setPrefs(previous => ({ ...previous, ...patch })) }}>
+  return <LearningContext.Provider value={{ ...learning, prefs, change: patch => setPrefs(previous => ({ ...previous, ...patch })) }}>
     <CatalogContext.Provider value={catalog}>
       <div className={'app' + (prefs.collapsed ? ' rail-collapsed' : '')}>
         <a className="skip" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus() }}>ข้ามไปยังเนื้อหา</a>
         <aside id="sidebar" className="sidebar"><div className="sidebar-brand"><Brand /></div><Navigation active={active} />
-          <div className="sidebar-footer"><span className="status-dot" /><span>เรียนบนอุปกรณ์นี้</span></div>
+          <div className="sidebar-footer"><span className="status-dot" /><span>{account.session ? 'เรียนด้วยบัญชี' : 'เรียนบนอุปกรณ์นี้'}</span></div>
         </aside>
         <header className="topbar">
           <div className="top-location">
@@ -318,11 +325,18 @@ function App() {
             <span className="location-divider" /><span>{label}</span>
             {route.page === 'study' && <><ChevronRight size={14} /><span>{route.kind === 'checkpoint' ? 'แบบประเมิน' : 'บทเรียน'}</span></>}
           </div>
-          <div className="top-actions"><button className="icon-button" aria-label={prefs.dark ? 'โหมดสว่าง' : 'โหมดมืด'} title={prefs.dark ? 'โหมดสว่าง' : 'โหมดมืด'} onClick={() => setPrefs(prev => ({ ...prev, dark: !prev.dark }))}>
+          <div className="top-actions"><a className="icon-button" href="#/settings" aria-label={account.session ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'} title={account.session ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'}><UserRound size={20} /></a>
+          <button className="icon-button" aria-label={prefs.dark ? 'โหมดสว่าง' : 'โหมดมืด'} title={prefs.dark ? 'โหมดสว่าง' : 'โหมดมืด'} onClick={() => setPrefs(prev => ({ ...prev, dark: !prev.dark }))}>
             {prefs.dark ? <Sun size={20} /> : <Moon size={19} />}
           </button></div>
         </header>
-        <main id="main" tabIndex={-1} className={'main' + (route.page === 'study' ? ' main-study' : '')}>{content}</main>
+        <main id="main" tabIndex={-1} className={'main' + (route.page === 'study' ? ' main-study' : '')}>
+          {learning.storageIssue && <p className="notice" role="alert">เบราว์เซอร์บันทึกข้อมูลการเรียนไม่ได้ ข้อมูลใหม่อาจหายเมื่อปิดหน้านี้</p>}
+          {learning.status === 'error' && <p className="notice" role="status">
+            {learning.pending > 0 ? 'มีข้อมูลรอซิงค์' : 'ติดต่อบริการซิงค์ไม่ได้'} <button className="ghost" onClick={learning.retry}>ลองอีกครั้ง</button>
+          </p>}
+          {content}
+        </main>
       </div>
     </CatalogContext.Provider>
   </LearningContext.Provider>

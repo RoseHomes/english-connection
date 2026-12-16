@@ -1,9 +1,8 @@
 ﻿import { createContext, useContext } from 'react'
-import type { Result } from './api'
-import { readLocal, writeLocal } from './routes'
+import { emptyActivity, type Activity, type Change, type ReviewCard } from './learningEvents'
+import { readLocal, type Resume } from './routes'
 
 export const PREFERENCES = 'english-connection.preferences.v1'
-export const ACTIVITY = 'english-connection.activity.v1'
 export type TranslationMode = 'english' | 'hints' | 'bilingual'
 export type Preferences = { dark: boolean; translation: TranslationMode; collapsed: boolean; sessionSize: 5 | 10 | 15; audioSpeed: string }
 export const readPreferences = (): Preferences => {
@@ -18,26 +17,13 @@ export const readPreferences = (): Preferences => {
   }
 }
 
-export type Bookmark = { href: string; title: string; detail: string }
-export type Attempt = { key: string; href: string; title: string; result: Result; at: number }
-export type StudyRecord = { seen: number[]; done: boolean; at: number }
-type Activity = { bookmarks: Bookmark[]; attempts: Attempt[]; study: Record<string, StudyRecord> }
-const EMPTY: Activity = { bookmarks: [], attempts: [], study: {} }
-export const readActivity = () => readLocal(ACTIVITY, EMPTY)
-export function changeActivity(update: (activity: Activity) => Activity) {
-  const next = update(readActivity())
-  writeLocal(ACTIVITY, next)
-  window.dispatchEvent(new CustomEvent('study-activity', { detail: next }))
-}
-export function markStep(key: string, index: number, total: number, complete: boolean) {
-  changeActivity(state => {
-    const old = state.study[key]
-    const seen = [...new Set([...(old?.seen ?? []), index])]
-    return { ...state, study: { ...state.study, [key]: { seen, done: (old?.done ?? false) || (complete && seen.length === total), at: Date.now() } } }
-  })
-}
-
 export const LearningContext = createContext<{
-  prefs: Preferences; change: (patch: Partial<Preferences>) => void; activity: Activity
-}>({ prefs: { dark: false, translation: 'hints', collapsed: false, sessionSize: 10, audioSpeed: '1' }, change: () => {}, activity: EMPTY })
+  prefs: Preferences; change: (patch: Partial<Preferences>) => void; activity: Activity; resume?: Resume
+  cards: ReviewCard[]; reviewTimes: number[]; status: 'guest' | 'ready' | 'syncing' | 'error'
+  guestCount: number; pending: number; record: (change: Change) => Promise<boolean>; importGuest: () => Promise<void>; retry: () => void
+}>({
+  prefs: { dark: false, translation: 'hints', collapsed: false, sessionSize: 10, audioSpeed: '1' },
+  change: () => {}, activity: emptyActivity, cards: [], reviewTimes: [], status: 'guest', guestCount: 0, pending: 0,
+  record: async () => false, importGuest: async () => {}, retry: () => {},
+})
 export const useLearning = () => useContext(LearningContext)

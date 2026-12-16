@@ -53,6 +53,23 @@ svg { flex:none; }
 .breadcrumb { display:inline-flex; align-items:center; gap:7px; min-height:35px; font-weight:650; text-decoration:none; margin-bottom:9px; }
 .breadcrumb:hover,.hero-link:hover { text-decoration:underline; }
 .inline-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.account-panel,.daily-review { display:grid; gap:14px; margin-bottom:18px; }
+.account-panel h2,.daily-review h2,.account-identity .muted { display:flex; align-items:center; gap:8px; }
+.account-form { display:grid; gap:12px; justify-items:start; width:min(100%,420px); }
+.account-form label { display:grid; gap:5px; font-weight:650; width:100%; }
+.account-form input { width:100%; min-height:44px; border:1px solid var(--strong-line); border-radius:9px; padding:8px 12px; background:var(--raised); }
+.account-identity,.guest-import { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.account-identity strong { overflow-wrap:anywhere; }
+.account-detail { border-top:1px solid var(--line); padding-top:10px; }
+.account-detail summary { font-weight:650; cursor:pointer; width:fit-content; }
+.account-detail .account-form { margin-top:12px; }
+.review-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.review-metrics span { display:grid; align-content:start; gap:2px; padding:10px; border-radius:9px; background:var(--raised); color:var(--muted); }
+.review-metrics strong { font-size:1.35rem; color:var(--ink); }
+.daily-word { min-height:0; padding:22px 16px; }
+.daily-word h3 { font-size:clamp(1.45rem,5vw,2.4rem); overflow-wrap:anywhere; }
+.review-grades { justify-content:center; }
+.daily-mistake { padding:16px; }
 .meta-pill,.hero-course { display:inline-flex; gap:7px; align-items:center; color:var(--primary); background:var(--tint); border-radius:100px; padding:5px 11px; font-weight:720; font-size:.79rem; width:fit-content; }
 .feature-icon { display:inline-grid; place-items:center; width:43px; height:43px; border-radius:11px; color:var(--primary); background:var(--tint); flex:none; }
 .feature-icon.teal { background:var(--success-bg); color:var(--success); }

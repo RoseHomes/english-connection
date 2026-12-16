@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Mic, PencilL
 import type { ActivityCard, Chapter, ChapterCard, Concept, Dialogue, Exercise, Feedback, Library, Reading, ReviewSet, Vocabulary } from './api'
 import { useCatalog } from './catalog'
 import { Flashcards } from './Flashcards'
+import { DailyReview } from './DailyReview'
 import { AudioState, DialoguePlayer, Pair, Reader, Recorder } from './LearningContent'
 import { useLearning } from './learner'
 import { exerciseNames, Practice } from './Practice'
@@ -18,7 +19,7 @@ export const libraryNames: Record<Destination, [string, string, string]> = {
   listening: ['การฟัง', 'Listening', 'เลือกบทและดูแบบฝึกที่ต้องใช้เสียงอ้างอิง'],
   speaking: ['การพูด', 'Speaking', 'อ่านออกเสียงตามโจทย์และฟังคลิปของตนเอง'],
   writing: ['การเขียน', 'Writing', 'ฝึกเรียงประโยค แปล และแก้ข้อความจากบทเรียนจริง'],
-  review: ['ทบทวน', 'Review', 'กลับไปฝึกจากชุดทบทวนของหลักสูตร และข้อที่เคยตอบผิด'],
+  review: ['ทบทวน', 'Review', 'ทบทวนคำศัพท์และข้อที่เคยตอบผิดตามกำหนด หรือเลือกชุดฝึกประจำบท'],
   assessments: ['แบบประเมิน', 'Assessments', 'เลือกแบบประเมินประจำบทเพื่อสำรวจหัวข้อที่ควรทบทวน'],
   progress: ['ความคืบหน้า', 'Progress', 'ข้อมูลการเรียนจากเบราว์เซอร์นี้'],
   saved: ['รายการบันทึก', 'Saved', 'กลับไปยังเนื้อหาที่บันทึกไว้ในเบราว์เซอร์นี้'],
@@ -42,6 +43,7 @@ export function SkillPage({ destination, chapter, id }: { destination: Destinati
   const [title, label, description] = libraryNames[destination]
   return <>
     <PageHeading title={title} label={label} description={description} />
+    {destination === 'review' && <DailyReview />}
     <Data result={catalog}>{chapters => {
       if (!current) return <Empty title="ยังไม่มีบทที่เปิดให้เรียน" />
       if (chapter && !chapters.some(item => item.id === chapter)) {
@@ -259,9 +261,9 @@ function Speaking({ chapter }: { chapter: string }) {
 
 function Review({ chapter }: { chapter: string }) {
   const result = useLibrary<ReviewSet>(chapter, 'review')
-  const { activity } = useLearning()
-  const missed = [...new Map(activity.attempts.map(attempt => [attempt.href, attempt])).values()]
-    .filter(attempt => attempt.result === 'incorrect').reverse().slice(0, 10)
+  const { cards } = useLearning()
+  const missed = cards.filter(card => card.kind === 'mistake' && card.interval === 0)
+    .sort((a, b) => b.due - a.due).slice(0, 10)
   return <div className="review-grid">
     <section className="resource-panel"><h2>ชุดฝึกตามแผนของหลักสูตร</h2>
       <p className="muted">วันในแผนคือระยะทบทวนที่แนะนำ คุณเปิดฝึกชุดใดก็ได้</p>
@@ -269,8 +271,8 @@ function Review({ chapter }: { chapter: string }) {
         <a href={practiceLink(chapter, 'review', item.id)}><span><strong>ชุดวันที่ {item.day}</strong><small>{item.exercise_ids.length} ข้อ · {item.note_th}</small></span><ArrowRight size={18} /></a>
       </li>)}</ol> : <Empty title="ยังโหลดชุดทบทวนของบทฉบับนี้ไม่ได้" />}</Data>
     </section>
-    <section className="resource-panel"><h2>ข้อที่ควรลองอีกครั้ง</h2><p className="muted">คำตอบล่าสุดที่ตรวจว่าไม่ถูกต้องในเบราว์เซอร์นี้</p>
-      {missed.length ? <ul className="simple-list">{missed.map(item => <li key={item.href}><a href={item.href}>
+    <section className="resource-panel"><h2>ข้อที่ควรลองอีกครั้ง</h2><p className="muted">ข้อที่คำตอบล่าสุดยังไม่ถูกต้อง</p>
+      {missed.length ? <ul className="simple-list">{missed.map(item => <li key={item.key}><a href={item.href}>
         <span>{item.title}</span><RotateCcw size={17} /></a></li>)}</ul> : <p>ยังไม่มีข้อผิดพลาดที่บันทึกไว้</p>}
       <a className="button" href={libraryLink('vocabulary', chapter)}>ทบทวนบัตรคำ</a>
     </section>
@@ -346,7 +348,7 @@ function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = []
       <progress id="skill-progress" max={sequence.length} value={index + 1} /></div></div>
     <Data result={result}>{data => <section className="study-panel" key={id}>
       <h2 ref={heading} tabIndex={-1}>แบบฝึกหัด</h2>
-      <Practice data={data} endpoint={path + '/answer' + query} chapter={chapter}
+      <Practice data={data} endpoint={path + '/answer' + query} chapter={chapter} version={version}
         href={practiceLink(chapter, 'activity', id)} attemptKey={[chapter, version, 'activity', id].join(':')}
         onResult={feedback => setResults(all => ({ ...all, [id]: feedback.result }))} />
     </section>}</Data>

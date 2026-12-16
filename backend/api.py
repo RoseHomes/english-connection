@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from backend import db
 from backend.config import make_engine
 from backend.content import AUDIO_TYPES, TEXT_TYPES
+from backend.learning import register_routes
 from backend.library import (
     LIBRARY_TABLES,
     activity_rows,
@@ -188,6 +189,11 @@ def create_app(engine=None, *, serverless=False):
     app = FastAPI(title="English Connection", version="1.0", lifespan=lifespan)
     app.state.engine = engine
     app.state.serverless = serverless
+    if not serverless:
+        from backend.config import ROOT, load_dotenv
+
+        load_dotenv(ROOT / ".env")
+    register_routes(app, connection)
 
     @app.get("/api/v1/catalog")
     def catalog(conn: Conn):
@@ -325,6 +331,8 @@ def create_app(engine=None, *, serverless=False):
             table, key, fields = STEP_TABLES[step_type]
             payload = record(conn, table, chapter, version, step[key])
             data = project(payload, fields)
+            if step_type == "vocabulary_card":
+                data["id"] = step[key]
             aid = payload.get("audio_id")
             data.update(media_view(chapter, version, aid, media_state(conn, chapter, version, aid)))
             if step_type == "dialogue_card":
