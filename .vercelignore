@@ -6,12 +6,8 @@
 !/vercel.json
 
 /backend/*
-!/backend/api.py
-!/backend/config.py
-!/backend/content.py
-!/backend/db.py
-!/backend/library.py
-!/backend/vercel.py
+# Ship top-level Python runtime modules. Nested paths remain separately allowlisted.
+!/backend/*.py
 !/backend/data/
 /backend/data/*
 !/backend/data/review-index.json
