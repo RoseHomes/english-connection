@@ -18,19 +18,20 @@ export type Chapter = Omit<ChapterCard, 'sequence'> & {
   checkpoints: Resource[]
 }
 
-export type TextPair = { en: string; th: string; title_th?: string; media_state?: string | null; audio_url?: string }
-export type Exercise = {
+export type Media = { media_state?: string | null; audio_url?: string; audio_cues_url?: string }
+export type TextPair = Media & { en: string; th: string; title_th?: string }
+export type Exercise = Media & {
   id: string
   type: string
   prompt: string
   options?: string[]
-  status: 'ready' | 'audio_unavailable' | 'speaking_unavailable' | 'unsupported'
-  media_state?: string | null
-  audio_url?: string
+  status: 'ready' | 'audio_unavailable' | 'speaking_practice' | 'unsupported'
+  speaking_example?: string
+  speaking_hint?: string
   reading?: TextPair
 }
 export type ActivityCard = Pick<Exercise, 'id' | 'type' | 'status'>
-export type Vocabulary = TextPair & { id: string; pos: string; ipa_us?: string | null; example_en: string; example_th: string }
+export type Vocabulary = TextPair & { id: string; pos: string; ipa_us?: string | null; example_en: string; example_th: string; example_audio?: Media }
 export type Reading = TextPair & { id: string; questions: string[] }
 export type Dialogue = { id: string; title_th: string; turns: (TextPair & { speaker: string })[] }
 export type Concept = { id: string; title_th: string; objective_th: string; text_th: string; estimated_minutes: number;

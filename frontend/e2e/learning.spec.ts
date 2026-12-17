@@ -45,7 +45,7 @@ test('real lesson, translation preference, exact resume and fresh-browser isolat
   }
 })
 
-test('mobile checkpoint, server feedback and unavailable listening', async ({ page }) => {
+test('mobile checkpoint, server feedback and listening availability', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await page.goto('/#/curriculum/ec-v01-u01/lesson/a1-u01-l01/1')
   const alpha = page.getByRole('radio', { name: 'a', exact: true })
@@ -59,13 +59,25 @@ test('mobile checkpoint, server feedback and unavailable listening', async ({ pa
   await expect(page.getByRole('heading', { name: 'แบบทบทวนประจำบท' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'แบบฝึกหัด' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'ส่งคำตอบ', exact: true })).toBeDisabled()
+  const listening = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/v1/chapters/ec-v01-u02/lesson/a1-u02-l01/steps/23')
   await page.goto('/#/curriculum/ec-v01-u02/lesson/a1-u02-l01/23')
-  await expect(page.getByRole('status')).toHaveText('แบบฝึกหัดนี้รอเสียงที่ผ่านการตรวจสอบ')
-  await expect(page.getByRole('button', { name: 'ตรวจคำตอบ', exact: true })).toHaveCount(0)
+  const { data } = await (await listening).json()
+  if (process.env.EC_VERIFY_PUBLISHED_AUDIO === '1') expect(data.status).toBe('ready')
+  if (data.status === 'ready') {
+    const audio = page.locator('.study-panel audio')
+    await expect(audio).toBeVisible()
+    await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.duration)).toBeGreaterThan(0)
+    await expect(page.getByRole('button', { name: 'ตรวจคำตอบ', exact: true })).toBeDisabled()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  } else {
+    await expect(page.getByRole('status')).toHaveText('แบบฝึกหัดนี้รอเสียงที่ผ่านการตรวจสอบ')
+    await expect(page.getByRole('button', { name: 'ตรวจคำตอบ', exact: true })).toHaveCount(0)
+  }
   await expect(page.getByRole('link', { name: /ถัดไป/ })).toBeVisible()
 })
 
-test('real dialogue and reading stay readable without audio', async ({ page }) => {
+test('real dialogue and reading keep their text and questions', async ({ page }) => {
   await page.goto('/#/curriculum/ec-v01-u02/lesson/a1-u02-l12/33')
   await expect(page.getByRole('heading', { name: 'บทสนทนา', exact: true })).toBeVisible()
   expect(await page.locator('.dialogue > li').count()).toBeGreaterThan(1)

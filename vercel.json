@@ -2,10 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "fastapi",
   "buildCommand": "npm --prefix frontend ci --include=dev && npm --prefix frontend run build",
-  "regions": ["bom1"],
+  "regions": [
+    "bom1"
+  ],
   "functions": {
     "backend/vercel.py": {
-      "excludeFiles": "{frontend/node_modules/**,frontend/src/**,frontend/e2e/**,docs/**,local/**,scripts/**,tests/**,audio/**,backend/migrations/**,.venv/**,.env,.env.*}"
+      "excludeFiles": "{frontend/node_modules/**,frontend/src/**,frontend/e2e/**,docs/**,local/**,scripts/**,tests/**,audio/**,backend/migrations/**,.venv/**,.env,.env.*}",
+      "includeFiles": "{frontend/dist/**,backend/data/review-index.json,backend/data/supabase-ca.crt}"
     }
   }
 }

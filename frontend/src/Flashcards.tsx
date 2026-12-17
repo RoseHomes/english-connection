@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from 'react'
+import { AudioState } from './AudioPlayer'
+import { useRef, useState } from 'react'
 import { ArrowRight, Check, Layers, RotateCcw } from 'lucide-react'
 import type { Vocabulary } from './api'
 import { useLearning } from './learner'
@@ -57,6 +58,8 @@ export function Flashcards({ items }: { items: Vocabulary[] }) {
             ? 'ตรงกับคำตอบในชุดนี้' : 'ลองเทียบกับคำตอบในชุดนี้'}</p>}
           <strong lang={promptInEnglish ? 'th' : 'en'}>{promptInEnglish ? word.th : word.en}</strong>
           <p lang="en">{word.example_en}</p>
+          {word.audio_url && <AudioState url={word.audio_url} label="เสียงคำศัพท์" />}
+          {word.example_audio?.audio_url && <AudioState url={word.example_audio.audio_url} label="เสียงประโยคตัวอย่าง" />}
         </div>}
       </div>
       {revealed && <div className="study-actions">

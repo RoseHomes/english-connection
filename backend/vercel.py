@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from fastapi import HTTPException
+from starlette.staticfiles import StaticFiles
 
 from backend.api import create_app
 
@@ -16,7 +17,8 @@ def unknown_api_path():
     raise HTTPException(404, "API route unavailable")
 
 
-app.frontend(
-    "/", directory=Path(__file__).resolve().parents[1] / "frontend" / "dist",
-    fallback="index.html", check_dir=False,
-)
+frontend = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+# Vercel discovers explicit Starlette mounts for CDN promotion. Keep the
+# low-priority frontend route for the SPA document and direct chapter links.
+app.mount("/assets", StaticFiles(directory=frontend / "assets", check_dir=False), name="frontend-assets")
+app.frontend("/", directory=frontend, fallback="index.html", check_dir=False)

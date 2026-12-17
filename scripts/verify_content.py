@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend import db
 from backend.config import make_engine
+from backend.media import STORAGE_KEY
 from scripts.import_content import TABLES, lexeme_id, rows_for, validate
 
 SECURITY_SQL = """
@@ -61,7 +62,16 @@ def compare_records(conn, table, collection, sources):
     count = 0
     for row in conn.execute(query).mappings():
         key = (row["chapter_id"], row["version_id"], row["source_id"])
-        require(dict(row) == expected.pop(key, None), f"Normalized {table.name} differs at {key[0]}/{key[2]}")
+        original = expected.pop(key, None)
+        recorded = dict(row)
+        if (table is db.media and original and original["state"] == "pending" and recorded["state"] == "ready"
+                and STORAGE_KEY.fullmatch(recorded["storage_key"] or "")
+                and recorded["locale"] == "en-US" and recorded["voice"] and recorded["generation_version"]):
+            # Published media updates operational fields. The original request,
+            # revision, position and source text hash still have to match.
+            for field in ("state", "locale", "voice", "generation_version", "storage_key"):
+                recorded[field] = original[field]
+        require(recorded == original, f"Normalized {table.name} differs at {key[0]}/{key[2]}")
         count += 1
     require(not expected, f"Missing {table.name} records: {len(expected)}")
     return count

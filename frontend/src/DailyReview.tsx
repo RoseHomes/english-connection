@@ -1,3 +1,4 @@
+import { AudioState } from './AudioPlayer'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CalendarClock, CheckCircle2, Layers, RotateCcw } from 'lucide-react'
 import type { Exercise, Library, Step, Vocabulary } from './api'
@@ -90,7 +91,9 @@ function WordCard({ card, next }: { card: ReviewCard; next: (reviewed: boolean) 
     <h3 lang="en">{word.en}</h3>
     <p className="muted">{mastery(card) === 'mastered' ? 'จำได้ระยะยาว' : mastery(card) === 'new' ? 'คำใหม่' : 'กำลังฝึกจำ'} · {word.pos}</p>
     {revealed ? <>
-      <div className="flash-answer" aria-live="polite"><strong>{word.th}</strong><p lang="en">{word.example_en}</p><p>{word.example_th}</p></div>
+      <div className="flash-answer" aria-live="polite"><strong>{word.th}</strong><p lang="en">{word.example_en}</p>
+          {word.audio_url && <AudioState url={word.audio_url} label="เสียงคำศัพท์" />}
+          {word.example_audio?.audio_url && <AudioState url={word.example_audio.audio_url} label="เสียงประโยคตัวอย่าง" />}<p>{word.example_th}</p></div>
       <div className="inline-actions review-grades">{grades.map(({ value, label }) => <button key={value} disabled={busy}
         className={value === 'good' ? 'primary' : undefined} onClick={async () => {
           setBusy(true)

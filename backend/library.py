@@ -1,12 +1,11 @@
 ﻿"""Allowlisted, version-scoped projections for skill discovery."""
 import re
-from pathlib import Path
-from urllib.parse import quote
 
 from sqlalchemy import select
 
 from backend import db
 from backend.content import AUDIO_TYPES
+from backend.media import audio_target, media_index, media_view
 
 LIBRARY_TABLES = {
     "vocabulary": (db.senses, ("en", "th", "pos", "ipa_us", "example_en", "example_th", "pronunciation_status")),
@@ -25,27 +24,6 @@ ACTIVITY_TYPES = {
     "reading-practice": {"reading", "reading_comprehension"},
     "vocabulary-practice": {"vocab_recall", "recall_meaning", "recall_word"},
 }
-AUDIO_ROOT = Path(__file__).resolve().parents[1] / "audio"
-AUDIO_FORMATS = {"mp3": "audio/mpeg", "ogg": "audio/ogg", "wav": "audio/wav", "m4a": "audio/mp4"}
-
-
-def audio_file(version, source_id):
-    if not source_id or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", source_id):
-        return None
-    for extension, mime in AUDIO_FORMATS.items():
-        path = AUDIO_ROOT / version / f"{source_id}.{extension}"
-        if path.is_file():
-            return path, mime
-    return None
-
-
-def media_view(chapter, version, source_id, state):
-    result = {"media_state": state}
-    if state == "ready" and audio_file(version, source_id):
-        result["audio_url"] = f"/api/v1/audio/{chapter}/{quote(source_id)}?version={version}"
-    return result
-
-
 def rows(conn, table, chapter, version, *where):
     return conn.execute(
         select(table.c.source_id, table.c.payload)
@@ -58,18 +36,17 @@ def fields(data, keys):
     return {key: data[key] for key in keys if key in data}
 
 
-def states(conn, chapter, version):
-    return dict(conn.execute(
-        select(db.media.c.source_id, db.media.c.state)
-        .where(db.media.c.chapter_id == chapter, db.media.c.version_id == version)
-    ).tuples().all())
-
-
 def library_rows(conn, chapter, version, kind):
     table, keys = LIBRARY_TABLES[kind]
-    media = states(conn, chapter, version) if kind != "grammar" else {}
-    examples = {row.source_id: fields(row.payload, ("en", "th"))
-                for row in rows(conn, db.examples, chapter, version)} if kind == "grammar" else {}
+    media = media_index(conn, chapter, version)
+    examples = {}
+    if kind == "grammar":
+        for row in rows(conn, db.examples, chapter, version):
+            aid = row.payload["audio_id"]
+            examples[row.source_id] = {
+                **fields(row.payload, ("en", "th")),
+                **media_view(chapter, version, aid, media.get(aid)),
+            }
     items = []
     for row in rows(conn, table, chapter, version):
         data = row.payload
@@ -87,28 +64,32 @@ def library_rows(conn, chapter, version, kind):
             item["practice_index"] = next((i for i, s in enumerate(data["steps"])
                                            if s["type"] == "exercise"), None)
         if data.get("audio_id"):
-            item.update(media_view(chapter, version, data["audio_id"], media.get(data["audio_id"], "unavailable")))
+            item.update(media_view(chapter, version, data["audio_id"], media.get(data["audio_id"]),
+                                   reading_id=row.source_id if kind == "reading" else None))
+        if kind == "vocabulary":
+            example_id = data["example_audio_id"]
+            item["example_audio"] = media_view(chapter, version, example_id, media.get(example_id))
         items.append(item)
     return items
 
 
 def activity_rows(conn, chapter, version, kind, status):
-    media = states(conn, chapter, version) if kind == "listening" else {}
+    media = media_index(conn, chapter, version) if kind == "listening" else {}
     items = []
     for row in rows(conn, db.exercises, chapter, version,
                     db.exercises.c.payload["type"].astext.in_(ACTIVITY_TYPES[kind])):
         aid = row.payload.get("audio_id")
-        available = media.get(aid) == "ready" and bool(audio_file(version, aid))
+        available = bool(audio_target(version, aid, media.get(aid)))
         items.append({"id": row.source_id, "type": row.payload["type"], "status": status(row.payload, available)})
     return items
 
 
 def assessment_rows(conn, chapter, version, status):
-    media = states(conn, chapter, version)
+    media = media_index(conn, chapter, version)
     available = {}
     for row in rows(conn, db.exercises, chapter, version):
         aid = row.payload.get("audio_id")
-        playable = media.get(aid) == "ready" and bool(audio_file(version, aid))
+        playable = bool(audio_target(version, aid, media.get(aid)))
         available[row.source_id] = status(row.payload, playable) == "ready"
     return [{
         "id": row.source_id, **fields(row.payload, ("title_th", "formative_only")),

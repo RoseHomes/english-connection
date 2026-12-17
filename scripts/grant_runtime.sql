@@ -8,7 +8,7 @@ GRANT SELECT ON english_connection.lesson, english_connection.lexical_sense,
     english_connection.example, english_connection.dialogue, english_connection.reading,
     english_connection.activity, english_connection.assessment, english_connection.prerequisite
     TO ec_runtime;
-GRANT SELECT (chapter_id, version_id, source_id, state) ON english_connection.media TO ec_runtime;
+GRANT SELECT (chapter_id, version_id, source_id, state, storage_key) ON english_connection.media TO ec_runtime;
 GRANT SELECT, INSERT ON english_connection.learning_event TO ec_runtime;
 GRANT USAGE ON SEQUENCE english_connection.learning_event_cursor_seq TO ec_runtime;
 COMMIT;

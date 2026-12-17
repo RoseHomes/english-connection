@@ -1,12 +1,14 @@
-﻿import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Headphones, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import type { ActivityCard, Chapter, ChapterCard, Concept, Dialogue, Exercise, Feedback, Library, Reading, ReviewSet, Vocabulary } from './api'
 import { useCatalog } from './catalog'
 import { Flashcards } from './Flashcards'
 import { DailyReview } from './DailyReview'
-import { AudioState, DialoguePlayer, Pair, Reader, Recorder } from './LearningContent'
+import { DialoguePlayer, Pair, Reader } from './LearningContent'
+import { AudioState } from './AudioPlayer'
+import { SpeakingPractice } from './SpeakingPractice'
 import { useLearning } from './learner'
-import { exerciseNames, Practice } from './Practice'
+import { exerciseNames, Practice, results } from './Practice'
 import { CHAPTER_PATH, libraryLink, practiceLink, readLocal, studyLink, writeLocal, type Destination } from './routes'
 import { Loading, RequestError, useRequest } from './shared'
 import { Empty, matches, PageHeading, Picker, SaveButton, SearchField, Translation, TranslationControl } from './ui'
@@ -136,10 +138,14 @@ function VocabularyLibrary({ chapter, id }: { chapter: string; id?: string }) {
 function VocabularyEntry({ item, compact }: { item: Vocabulary; compact?: boolean }) {
   return <>
     <p className="word-meta" lang="en">{[item.pos, item.ipa_us].filter(Boolean).join(' · ')}</p>
-    {compact ? <><Translation text={item.th} /><div className="small-example"><p className="english" lang="en">{item.example_en}</p></div></> : <>
+    {compact ? <><Translation text={item.th} />
+      {item.audio_url && <AudioState url={item.audio_url} label={'เสียงคำศัพท์ ' + item.en} preload="none" />}
+      <div className="small-example"><p className="english" lang="en">{item.example_en}</p></div></> : <>
       <div className="vocab-feature"><Pair {...item} /></div>
-      <div className="example"><Pair en={item.example_en} th={item.example_th} /></div>
-      <AudioState state={item.media_state} url={item.audio_url} />
+      <AudioState state={item.media_state} url={item.audio_url} label="เสียงคำศัพท์" />
+      <div className="example"><Pair en={item.example_en} th={item.example_th} />
+        <AudioState state={item.example_audio?.media_state} url={item.example_audio?.audio_url} label="เสียงประโยคตัวอย่าง" />
+      </div>
     </>}
   </>
 }
@@ -167,7 +173,7 @@ function ReadingLibrary({ chapter, id }: { chapter: string; id?: string }) {
   const result = useLibrary<Reading>(chapter, 'reading')
   return <Data result={result}>{({ items }) => <ResourceTabs items={items} id={id} chapter={chapter} destination="reading"
     label={(item, i) => item.title_th ?? 'บทอ่าน ' + (i + 1)}>{item => <>
-      <Reader reading={{ ...item, title_th: undefined }} chapter={chapter} />
+      <Reader reading={{ ...item, title_th: undefined }} chapter={chapter} shadowing />
       <a className="button primary" href={practiceLink(chapter, 'reading-practice', 'start')}>ฝึกตอบคำถามในบท <ArrowRight size={16} /></a>
     </>}</ResourceTabs>}</Data>
 }
@@ -194,7 +200,9 @@ function GrammarLibrary({ chapter, id }: { chapter: string; id?: string }) {
             <p className="goal"><BookOpen size={18} />{item.objective_th}</p>
             <p className="explanation grammar-text">{item.text_th}</p>
             {item.examples.length > 0 && <div className="grammar-examples"><h3>ตัวอย่างจากบทเรียน</h3>
-              {item.examples.map(example => <div className="example" key={example.id}><Pair {...example} /></div>)}
+              {item.examples.map(example => <div className="example" key={example.id}><Pair {...example} />
+                <AudioState state={example.media_state} url={example.audio_url} />
+              </div>)}
             </div>}
             <div className="inline-actions">
               <a className="button" href={studyLink({ chapter, kind: 'lesson', id: item.id, index: 0 })}>เปิดบทเรียนต้นฉบับ</a>
@@ -216,6 +224,7 @@ function ActivityLibrary({ chapter, kind }: { chapter: string; kind: 'writing' |
       <div className="filter-bar"><Picker label="รูปแบบแบบฝึกหัด" value={type} onChange={setType}
         options={[{ value: 'all', label: 'ทุกรูปแบบ' }, ...types.map(value => ({ value, label: exerciseNames[value] ?? value }))]} />
         <span className="muted">{filtered.length} ข้อ · พร้อมฝึก {ready} ข้อ</span>
+        {kind === 'listening' && ready > 0 && <a className="button" href={practiceLink(chapter, 'listening-assessment' + (type === 'all' ? '' : ':' + type), 'start')}>ทำแบบประเมินการฟัง</a>}
         {filtered.length > 0 && <a className="button primary" href={practiceLink(chapter, kind + (type === 'all' ? '' : ':' + type), 'start')}>
           {ready ? 'เริ่มชุดฝึก' : 'ดูสถานะแบบฝึก'} <ArrowRight size={16} /></a>}
       </div>
@@ -237,7 +246,7 @@ function Listening({ chapter }: { chapter: string }) {
   return <>
     <section className="resource-panel availability"><span className="feature-icon"><Headphones size={24} /></span><div><h2>สถานะเสียงในหลักสูตร</h2>
       <Data result={stats}>{data => <>
-        <p>{(data.pending ?? 0).toLocaleString()} รายการอยู่ระหว่างเตรียม · {data.ready ?? 0} รายการมีสถานะพร้อมในแหล่งข้อมูล</p>
+        <p>{(data.pending ?? 0).toLocaleString()} รายการอยู่ระหว่างเตรียม · {data.ready ?? 0} รายการพร้อมฟัง</p>
         <p className="muted">{data.ready ? 'เลือกแบบฝึกที่มีไฟล์อ้างอิงพร้อมเล่น' : 'แบบฝึกที่ต้องใช้เสียงยังรอไฟล์เสียงที่ผ่านการตรวจ'}</p>
       </>}</Data>
       <div className="inline-actions"><a className="button" href={libraryLink('reading', chapter)}>อ่านบทอ่านแทน</a>
@@ -249,13 +258,27 @@ function Listening({ chapter }: { chapter: string }) {
 
 function Speaking({ chapter }: { chapter: string }) {
   const result = useLibrary<ActivityCard>(chapter, 'speaking')
+  const vocabulary = useLibrary<Vocabulary>(chapter, 'vocabulary')
+  const [id, setId] = useState('')
+  const [mode, setMode] = useState('word')
+  const words = vocabulary.value?.items ?? []
+  const word = words.find(row => row.id === id) ?? words[0]
   return <section className="resource-panel">
-    <div className="activity-heading"><span className="feature-icon"><Mic size={21} /></span><h2>ฝึกพูดด้วยตนเอง</h2></div>
-    <p>เปิดบทสนทนา เลือกบทบาท และอ่านออกเสียง จากนั้นฟังคลิปของคุณเพื่อสังเกตจังหวะและความชัดเจน</p>
-    <p className="notice">ยังไม่มีเสียงต้นแบบพร้อมเล่นหรือระบบให้คะแนนการออกเสียง</p>
-    <div className="inline-actions"><a className="button primary" href={libraryLink('dialogues', chapter)}>เลือกบทสนทนา <ArrowRight size={16} /></a>
-      <Data result={result}>{({ items }) => items.length > 0 && <a className="button" href={practiceLink(chapter, 'speaking', 'start')}>เปิดโจทย์ฝึกพูดในบท</a>}</Data></div>
-    <Recorder />
+    <div className="activity-heading"><span className="feature-icon"><Mic size={21} /></span><h2>ฝึกการออกเสียง</h2></div>
+    <div className="inline-actions"><a className="button" href={libraryLink('dialogues', chapter)}>ซ้อมบทสนทนา <ArrowRight size={16} /></a>
+      <a className="button" href={libraryLink('reading', chapter)}>ฝึกพูดตามบทอ่าน</a>
+      <Data result={result}>{({ items }) => items.length > 0 && <a className="button" href={practiceLink(chapter, 'speaking', 'start')}>เปิดโจทย์ฝึกพูดในบท</a>}</Data>
+    </div>
+    {word && <div className="filter-bar">
+      <Picker label="คำศัพท์สำหรับฝึก" value={word.id} onChange={setId} searchable={words.length > 20}
+        options={words.map(item => ({ value: item.id, label: item.en + ' · ' + item.pos }))} />
+      <Picker label="รูปแบบการฝึกพูด" value={mode} onChange={setMode} options={[
+        { value: 'word', label: 'ออกเสียงคำศัพท์' }, { value: 'sentence', label: 'พูดตามประโยคตัวอย่าง' },
+      ]} />
+    </div>}
+    {(!vocabulary.error && !vocabulary.value) ? <Loading /> : <SpeakingPractice key={(word?.id ?? '') + mode}
+      text={mode === 'word' ? word?.en : word?.example_en} media={mode === 'word' ? word : word?.example_audio} />}
+    {!!vocabulary.error && <RequestError error={vocabulary.error} retry={vocabulary.retry} />}
   </section>
 }
 
@@ -294,24 +317,27 @@ function Assessments({ chapter }: { chapter: string }) {
 export function SkillPractice({ chapter, group, id }: { chapter: string; group: string; id: string }) {
   const { prefs } = useLearning()
   const [kind, type] = group.split(':')
-  const result = useRequest<Library<ActivityCard | ReviewSet>>(kind === 'activity' ? '' : '/chapters/' + chapter + '/library/' + kind)
+  const assessment = kind === 'listening-assessment'
+  const result = useRequest<Library<ActivityCard | ReviewSet>>(kind === 'activity' ? '' :
+    '/chapters/' + chapter + '/library/' + (assessment ? 'listening' : kind))
   const chapterResult = useRequest<Chapter>(kind === 'activity' ? '/chapters/' + chapter : '')
   const destination = ({
-    writing: 'writing', listening: 'listening', speaking: 'speaking', review: 'review', 'reading-practice': 'reading',
+    writing: 'writing', listening: 'listening', 'listening-assessment': 'listening', speaking: 'speaking', review: 'review', 'reading-practice': 'reading',
     'dialogue-practice': 'dialogues', 'vocabulary-practice': 'vocabulary', activity: 'review',
   } as Record<string, Destination>)[kind]
   if (!destination) return <Empty title="ไม่พบชุดฝึกนี้"><a href="#/review">เปิดหน้าทบทวน</a></Empty>
-  const title = type ? exerciseNames[type] ?? libraryNames[destination][0] : libraryNames[destination][0]
+  const title = assessment ? 'แบบประเมินการฟัง' : type ? exerciseNames[type] ?? libraryNames[destination][0] : libraryNames[destination][0]
   return <>
     <a className="breadcrumb" href={libraryLink(destination, chapter)}><ArrowLeft size={17} />{libraryNames[destination][0]}</a>
     <PageHeading title={title} label="แบบฝึกจากบทเรียน" />
     {kind === 'activity' ? <Data result={chapterResult}>{data => <ActivitySession chapter={chapter} version={data.version} ids={[id]} />}</Data> :
       <Data result={result}>{({ version, items }) => {
         const list = kind === 'review' ? (items.find(item => 'exercise_ids' in item && item.id === id) as ReviewSet | undefined)?.exercise_ids ?? []
-          : (items as ActivityCard[]).filter(item => !type || item.type === type).map(item => item.id)
+          : (items as ActivityCard[]).filter(item => (!type || item.type === type) &&
+            (!assessment || item.status === 'ready')).map(item => item.id)
         const start = id === 'start' || kind === 'review' ? 0 : list.indexOf(id)
         const ids = start < 0 ? [] : list.slice(start, start + prefs.sessionSize)
-        return ids.length ? <ActivitySession chapter={chapter} version={version} ids={ids}
+        return ids.length ? <ActivitySession chapter={chapter} version={version} ids={ids} assessment={assessment}
           nextHref={start + ids.length < list.length && kind !== 'review' ? practiceLink(chapter, group, list[start + ids.length]) : undefined}
           reviewRemaining={kind === 'review' ? list.slice(ids.length) : []}
         /> : <Empty title="ไม่พบแบบฝึกในชุดนี้" />
@@ -319,11 +345,11 @@ export function SkillPractice({ chapter, group, id }: { chapter: string; group: 
   </>
 }
 
-function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = [] }: {
-  chapter: string; version: string; ids: string[]; nextHref?: string; reviewRemaining?: string[]
+function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = [], assessment = false }: {
+  chapter: string; version: string; ids: string[]; nextHref?: string; reviewRemaining?: string[]; assessment?: boolean
 }) {
   const [index, setIndex] = useState(0)
-  const [results, setResults] = useState<Record<string, Feedback['result']>>({})
+  const [feedbacks, setFeedbacks] = useState<Record<string, Feedback>>({})
   const [extra, setExtra] = useState<string[]>([])
   const sequence = [...ids, ...extra]
   const id = sequence[index]
@@ -333,14 +359,20 @@ function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = []
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (!id || result.value) heading.current?.focus() }, [id, result.value])
   if (!id) {
-    const answered = Object.values(results)
+    const answered = sequence.flatMap(item => feedbacks[item] ? [feedbacks[item]] : [])
     return <section className="study-panel recap"><CheckCircle2 size={32} /><h2 ref={heading} tabIndex={-1}>สรุปชุดฝึก</h2>
-      <p>ส่งคำตอบ {answered.length} จาก {sequence.length} ข้อที่เปิด · ถูกหรือตรงคำตอบอ้างอิง {answered.filter(item => item === 'correct' || item === 'matches_reference').length} ข้อ</p>
-      <p>ประเมินด้วยตนเอง {answered.filter(item => item === 'self_review').length} ข้อ · ข้ามหรือยังไม่พร้อม {sequence.length - answered.length} ข้อ</p>
+      <p>ส่งคำตอบ {answered.length} จาก {sequence.length} ข้อที่เปิด · ถูกหรือตรงคำตอบอ้างอิง {answered.filter(item => item.result === 'correct' || item.result === 'matches_reference').length} ข้อ</p>
+      <p>ประเมินด้วยตนเอง {answered.filter(item => item.result === 'self_review').length} ข้อ · ข้ามหรือยังไม่พร้อม {sequence.length - answered.length} ข้อ</p>
+      {assessment && answered.length > 0 && <ol className="reading-questions">
+        {sequence.map((item, i) => feedbacks[item] && <li key={item}>
+          <strong>ข้อ {i + 1} · {results[feedbacks[item].result]}</strong>
+          <p lang="en">{feedbacks[item].reference}</p><p>{feedbacks[item].explanation_th}</p>
+        </li>)}
+      </ol>}
       <div className="inline-actions">{nextHref && <a className="button primary" href={nextHref}>ฝึกชุดถัดไป <ArrowRight size={17} /></a>}
         {reviewRemaining.length > extra.length && <button className="primary" onClick={() => setExtra(all => [...all, ...reviewRemaining.slice(all.length, all.length + ids.length)])}>
           ฝึกต่อในชุดนี้</button>}
-        <button onClick={() => { setIndex(0); setResults({}); setExtra([]) }}>ฝึกชุดเดิมอีกครั้ง</button></div>
+        <button onClick={() => { setIndex(0); setFeedbacks({}); setExtra([]) }}>ฝึกชุดเดิมอีกครั้ง</button></div>
     </section>
   }
   return <>
@@ -350,10 +382,10 @@ function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = []
       <h2 ref={heading} tabIndex={-1}>แบบฝึกหัด</h2>
       <Practice data={data} endpoint={path + '/answer' + query} chapter={chapter} version={version}
         href={practiceLink(chapter, 'activity', id)} attemptKey={[chapter, version, 'activity', id].join(':')}
-        onResult={feedback => setResults(all => ({ ...all, [id]: feedback.result }))} />
+        assessment={assessment} onResult={feedback => setFeedbacks(all => ({ ...all, [id]: feedback }))} />
     </section>}</Data>
-    <div className="study-actions"><button disabled={!index} onClick={() => setIndex(i => i - 1)}><ArrowLeft size={16} />ก่อนหน้า</button>
-      <button className={result.value?.status === 'ready' && !results[id] ? '' : 'primary'} disabled={!result.value && !result.error}
-        onClick={() => setIndex(i => i + 1)}>{result.error || (result.value?.status === 'ready' && !results[id]) ? 'ข้ามข้อนี้' : index + 1 === sequence.length ? 'ดูสรุป' : 'ถัดไป'} <ArrowRight size={16} /></button></div>
+    <div className="study-actions"><button disabled={!index || assessment} onClick={() => setIndex(i => i - 1)}><ArrowLeft size={16} />ก่อนหน้า</button>
+      <button className={result.value?.status === 'ready' && !feedbacks[id] ? '' : 'primary'} disabled={!result.value && !result.error}
+        onClick={() => setIndex(i => i + 1)}>{result.error || (result.value?.status === 'ready' && !feedbacks[id]) ? 'ข้ามข้อนี้' : index + 1 === sequence.length ? 'ดูสรุป' : 'ถัดไป'} <ArrowRight size={16} /></button></div>
   </>
 }

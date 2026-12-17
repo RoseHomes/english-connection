@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
-from backend import db, library
+from backend import db, media
 from backend.api import create_app
 from backend.config import make_engine
 from scripts.import_content import ImportConflict, import_sources
@@ -100,7 +100,7 @@ def test_approved_audio_requires_both_ready_state_and_file(engine, seed, tmp_pat
     seed["counts"]["audio_ready"] = 1
     item = source(seed)
     publish(engine, item)
-    monkeypatch.setattr(library, "AUDIO_ROOT", tmp_path)
+    monkeypatch.setattr(media, "AUDIO_ROOT", tmp_path)
     prefix = f"/api/v1/chapters/{item.chapter.id}"
     query = f"?version={item.version}"
     exercise = prefix + "/activities/" + seed["exercises"][1]["id"]
@@ -119,6 +119,42 @@ def test_approved_audio_requires_both_ready_state_and_file(engine, seed, tmp_pat
         assert "answer" not in activity and "text_en" not in activity
         assert client.get(audio_endpoint, headers={"Range": "bytes=0-15"}).status_code == 206
         answer = client.post(exercise + "/answer" + query, json={"response": "one"})
+        assert answer.json()["result"] == "matches_reference"
+
+
+def test_managed_audio_publication_and_serverless_redirect(engine, seed, monkeypatch):
+    from scripts.audio_recipes import Clip, Request, digest_bytes
+    from scripts.publish_audio import attach, matched_rows
+
+    item = source(seed)
+    publish(engine, item)
+    audio = seed["audio_requests"][0]
+    key, recipe = "a" * 64, "fixture-recipe"
+    object_key = f"tts-v1/{key}.mp3"
+    request = Request(item.chapter.id, item.version, audio["id"], digest_bytes(audio["text_en"].encode()),
+                      audio["mode"], Clip("af_heart", (audio["text_en"],)))
+    groups = {key: [request]}
+    with engine.connect() as connection:
+        assert matched_rows(connection, groups, recipe) == groups
+    attach(engine, [{
+        "wanted_chapter": item.chapter.id, "wanted_revision": item.version, "wanted_id": request.id,
+        "wanted_hash": request.text_hash, "wanted_voice": request.clip.voice, "recipe": recipe, "asset": object_key,
+    }])
+    with engine.connect() as connection:
+        assert matched_rows(connection, groups, recipe) == {}
+    bucket = "https://example.supabase.co/storage/v1/object/public/curriculum-audio"
+    monkeypatch.setenv("EC_AUDIO_STORE", bucket)
+    prefix = f"/api/v1/chapters/{item.chapter.id}/activities/{seed['exercises'][1]['id']}"
+    query = f"?version={item.version}"
+    with TestClient(create_app(engine, serverless=True), follow_redirects=False) as client:
+        activity = client.get(prefix + query).json()
+        assert activity["status"] == "ready"
+        assert "reading" not in activity and "answer" not in activity and "audio_cues_url" not in activity
+        response = client.get(prefix + "/audio" + query, headers={"Range": "bytes=0-15"})
+        assert response.status_code == 307 and response.headers["location"] == f"{bucket}/{object_key}"
+        assert not response.content
+        assert client.get(prefix + "/audio?version=" + "0" * 64).status_code == 409
+        answer = client.post(prefix + "/answer" + query, json={"response": "one"})
         assert answer.json()["result"] == "matches_reference"
 
 

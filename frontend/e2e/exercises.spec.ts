@@ -44,15 +44,23 @@ for (const [name, { chapter, activity }] of representatives) {
     await page.goto('/#/practice/' + chapter + '/activity/' + encodeURIComponent(activity.id))
     await expect(page.locator('.activity-label')).toBeVisible()
     const check = page.getByRole('button', { name: 'ตรวจคำตอบ' })
-    if (activity.availability === 'requires_approved_audio' || type === 'speaking') {
+    const listening = activity.availability === 'requires_approved_audio'
+    if (listening && process.env.EC_VERIFY_PUBLISHED_AUDIO === '1') expect(data.status).toBe('ready')
+    if ((listening && data.status !== 'ready') || type === 'speaking') {
       await expect(check).toHaveCount(0)
-      await expect(page.locator('.notice[role=status]')).toBeVisible()
+      if (type === 'speaking') await expect(page.locator('.recorder')).toBeVisible()
+      else await expect(page.locator('.notice[role=status]')).toBeVisible()
       const result = await request.post(exercisePath + '/answer' + version, { data: { response: 'probe' } })
       expect(result.status()).toBe(409)
       expect('reference' in await result.json()).toBe(false)
       return
     }
-    if (type === 'reading_comprehension' || activity.resource_id) await expect(page.locator('.reading-context .passage')).toBeVisible()
+    if (listening) {
+      await expect(page.locator('audio')).toBeVisible()
+      await expect(page.locator('.reading-context')).toHaveCount(0)
+    } else if (type === 'reading_comprehension' || activity.resource_id) {
+      await expect(page.locator('.reading-context .passage')).toBeVisible()
+    }
     if (activity.options?.length) {
       const index = activity.options.indexOf(activity.answer)
       expect(index >= 0).toBeTruthy()

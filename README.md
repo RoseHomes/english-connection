@@ -6,6 +6,7 @@ A Thai-first workspace for the source curriculum. React and Vite serve the inter
 - [Architecture and database plan](docs/architecture.md)
 - [Database schema and role inventory](docs/database-schema.md)
 - [Redesign, exercise coverage, and verification](docs/ui-redesign.md)
+- [Audio technology, sample review, and publication](docs/audio.md)
 
 ## Deploy on Vercel
 
@@ -26,7 +27,7 @@ Add **`DATABASE_URL`** as a sensitive Production environment variable. In Supaba
 
 The validation connection used hostname-verified TLS to the pooler. PostgreSQL reported the pooler's database connection as unencrypted. The project owner can enable **Enforce SSL on incoming connections** in Supabase **Database → Settings → SSL Configuration** if encryption is required on both segments. Supabase restarts the database when applying this setting. [Supabase pooler TLS guidance](https://supabase.com/kb/troubleshooting/pg_stat_ssl-shows-ssl-false-when-connecting-via-the-connection-pooler-59edc3)
 
-Set the Vercel build variable **`VERCEL_FASTAPI_STATIC_CDN`** to **`1`** in each deployed environment. This enables the Python builder's CDN promotion for the compiled React app. Vercel serves it on the same origin as the FastAPI function. The browser calls relative `/api/v1/*` URLs. Existing hash links continue to work and direct paths such as `/curriculum/ec-v01-u01` open the same chapter.
+Set the Vercel build variable **`VERCEL_FASTAPI_STATIC_CDN`** to **`1`** in each deployed environment. This enables the Python builder's CDN promotion where supported. The deployment bundle includes the compiled React files so FastAPI can serve the HTML and assets from the same origin. The browser calls relative `/api/v1/*` URLs. Existing hash links continue to work and direct paths such as `/curriculum/ec-v01-u01` open the same chapter.
 
 ### Enable accounts and email
 
@@ -95,7 +96,7 @@ Verified with Python 3.13.3, Node 22.15.0, npm 10.9.2, Docker Engine 29.7.2, Pos
 
    Open http://127.0.0.1:5173. With Supabase configured in the root `.env`, start Uvicorn without the local Docker `DATABASE_URL` override above.
 
-   The published catalog currently has pending media. For an independently approved future asset, the playback adapter requires a published `ready` media record and an existing file at `audio/<version>/<audio_id>.<mp3|ogg|wav|m4a>`. FastAPI serves it through a version-checked same-origin endpoint. The audio directory is ignored. Local speaking recordings are temporary and use browser microphone permissions.
+   The published catalog has 15,270 ready media references. Enable hosted playback locally by setting the public Supabase bucket URL in `EC_AUDIO_STORE`. For offline generation and storage setup, see [Audio, listening, and speaking](docs/audio.md). Microphone clips are temporary and stay in the browser.
 
 ## Verification
 

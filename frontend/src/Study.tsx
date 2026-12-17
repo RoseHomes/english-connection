@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, List, Timer } fro
 import type { Chapter, Feedback, Section, Step } from './api'
 import { CHAPTER_PATH, libraryLink, readLocal, studyLink, writeLocal, type Workspace } from './routes'
 import { Loading, RequestError, useRequest } from './shared'
-import { AudioState, DialoguePlayer, Pair, Reader } from './LearningContent'
+import { DialoguePlayer, Pair, Reader } from './LearningContent'
+import { AudioState } from './AudioPlayer'
 import { Practice, results } from './Practice'
 import { useLearning } from './learner'
 import { SaveButton, TranslationControl } from './ui'
@@ -28,8 +29,9 @@ function Content({ step, chapter, version, endpoint, href, attemptKey, assessmen
           <SaveButton item={{ href: libraryLink('vocabulary', chapter, step.data.id), title: step.data.en, detail: 'คำศัพท์ · ' + step.data.pos }} />
         </div>
         <div className="vocab-feature"><Pair {...step.data} /></div>
-        <div className="example"><span className="field-label">ตัวอย่างการใช้</span><Pair en={step.data.example_en} th={step.data.example_th} /></div>
-        <AudioState state={step.data.media_state} url={step.data.audio_url} />
+        <AudioState state={step.data.media_state} url={step.data.audio_url} label="เสียงคำศัพท์" />
+        <div className="example"><span className="field-label">ตัวอย่างการใช้</span><Pair en={step.data.example_en} th={step.data.example_th} />
+          <AudioState state={step.data.example_audio?.media_state} url={step.data.example_audio?.audio_url} label="เสียงประโยคตัวอย่าง" /></div>
       </>
     case 'example_card':
       return <><div className="example"><Pair {...step.data} /></div><AudioState state={step.data.media_state} url={step.data.audio_url} /></>

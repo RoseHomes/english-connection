@@ -8,7 +8,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, func, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -21,11 +21,10 @@ from backend.library import (
     LIBRARY_TABLES,
     activity_rows,
     assessment_rows,
-    audio_file,
     library_rows,
-    media_view,
     reading_context,
 )
+from backend.media import audio_target, media_index, media_record, media_view
 
 REVIEW_INDEX = FilePath(__file__).resolve().parent / "data" / "review-index.json"
 
@@ -103,16 +102,9 @@ def record(conn, table, chapter, version, source_id):
     return payload
 
 
-def media_state(conn, chapter, version, audio_id):
-    if not audio_id:
-        return None
-    return conn.scalar(select(db.media.c.state).where(*scoped(db.media, chapter, version),
-                                                      db.media.c.source_id == audio_id)) or "unavailable"
-
-
 def activity_status(payload, playable=False):
     if payload["type"] == "speaking":
-        return "speaking_unavailable"
+        return "speaking_practice"
     if payload["type"] in AUDIO_TYPES or payload["availability"] == "requires_approved_audio":
         return "ready" if playable and payload["type"] in AUDIO_TYPES else "audio_unavailable"
     if payload["type"] not in TEXT_TYPES:
@@ -123,11 +115,14 @@ def activity_status(payload, playable=False):
 def public_activity(conn, chapter, version, payload):
     response = project(payload, ("id", "type", "prompt", "options"))
     aid = payload.get("audio_id")
-    response.update(media_view(chapter, version, aid, media_state(conn, chapter, version, aid)))
+    response.update(media_view(chapter, version, aid, media_record(conn, chapter, version, aid)))
     if "audio_url" in response:
         response["audio_url"] = f"/api/v1/chapters/{chapter}/activities/{payload['id']}/audio?version={version}"
     response["status"] = activity_status(payload, "audio_url" in response)
-    if response["status"] == "ready":
+    if payload["type"] == "speaking":
+        response["speaking_example"] = payload["answer"]
+        response["speaking_hint"] = payload["explanation_th"]
+    if response["status"] == "ready" and payload["type"] not in AUDIO_TYPES:
         reading = reading_context(conn, chapter, version, payload)
     else:
         reading = None
@@ -243,25 +238,32 @@ def create_app(engine=None, *, serverless=False):
         payload = record(conn, db.exercises, chapter, version, resource)
         return public_activity(conn, chapter, version, payload)
 
-    @app.get("/api/v1/audio/{chapter}/{resource}")
+    def serve_audio(target, *, private=False):
+        if target is None:
+            fail(404, "Audio unavailable")
+        if isinstance(target, str):
+            return RedirectResponse(target, status_code=307, headers={"Cache-Control": "no-store"})
+        path, mime = target
+        policy = "private, no-cache" if private else "public, max-age=3600"
+        return FileResponse(path, media_type=mime, headers={"Cache-Control": policy})
+
+    @app.api_route("/api/v1/audio/{chapter}/{resource}", methods=["GET", "HEAD"])
     def audio(chapter: CHAPTER, resource: RESOURCE, version: VERSION, conn: Conn):
         current(conn, chapter, version)
-        file = audio_file(version, resource) if media_state(conn, chapter, version, resource) == "ready" else None
-        if file is None:
-            fail(404, "Audio unavailable")
-        path, mime = file
-        return FileResponse(path, media_type=mime)
+        return serve_audio(audio_target(version, resource, media_record(conn, chapter, version, resource)))
 
-    @app.get("/api/v1/chapters/{chapter}/activities/{resource}/audio")
+    @app.api_route("/api/v1/chapters/{chapter}/activities/{resource}/audio", methods=["GET", "HEAD"])
     def activity_audio(chapter: CHAPTER, resource: RESOURCE, version: VERSION, conn: Conn):
         current(conn, chapter, version)
         payload = record(conn, db.exercises, chapter, version, resource)
         aid = payload.get("audio_id")
-        file = audio_file(version, aid) if media_state(conn, chapter, version, aid) == "ready" else None
-        if file is None:
-            fail(404, "Audio unavailable")
-        path, mime = file
-        return FileResponse(path, media_type=mime, filename=None, headers={"Cache-Control": "private"})
+        return serve_audio(audio_target(version, aid, media_record(conn, chapter, version, aid)), private=True)
+
+    @app.get("/api/v1/chapters/{chapter}/readings/{resource}/audio-cues")
+    def reading_cues(chapter: CHAPTER, resource: RESOURCE, version: VERSION, conn: Conn):
+        current(conn, chapter, version)
+        aid = record(conn, db.readings, chapter, version, resource)["audio_id"]
+        return serve_audio(audio_target(version, aid, media_record(conn, chapter, version, aid), cues=True))
 
     @app.exception_handler(HTTPException)
     async def http_error(_request, exception):
@@ -334,11 +336,17 @@ def create_app(engine=None, *, serverless=False):
             if step_type == "vocabulary_card":
                 data["id"] = step[key]
             aid = payload.get("audio_id")
-            data.update(media_view(chapter, version, aid, media_state(conn, chapter, version, aid)))
+            data.update(media_view(chapter, version, aid, media_record(conn, chapter, version, aid),
+                                   reading_id=step[key] if step_type == "reading_card" else None))
+            if step_type == "vocabulary_card":
+                example_id = payload["example_audio_id"]
+                data["example_audio"] = media_view(chapter, version, example_id,
+                                                   media_record(conn, chapter, version, example_id))
             if step_type == "dialogue_card":
+                media = media_index(conn, chapter, version)
                 data["turns"] = [
                     {**project(turn, ("speaker", "en", "th")),
-                     **media_view(chapter, version, turn.get("audio_id"), media_state(conn, chapter, version, turn.get("audio_id")))}
+                     **media_view(chapter, version, turn.get("audio_id"), media.get(turn.get("audio_id")))}
                     for turn in payload["turns"]
                 ]
             if step_type == "reading_card":
@@ -349,7 +357,7 @@ def create_app(engine=None, *, serverless=False):
 
     def feedback(conn, chapter, version, exercise, body):
         aid = exercise.get("audio_id")
-        playable = media_state(conn, chapter, version, aid) == "ready" and bool(audio_file(version, aid))
+        playable = bool(audio_target(version, aid, media_record(conn, chapter, version, aid)))
         if activity_status(exercise, playable) != "ready":
             fail(409, "Exercise unavailable")
         result = grade(exercise, body.response)

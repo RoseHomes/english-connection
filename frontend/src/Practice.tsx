@@ -2,7 +2,9 @@
 import { CheckCircle2, CircleHelp, Headphones, RotateCcw } from 'lucide-react'
 import { ApiError, request, type Exercise, type Feedback } from './api'
 import { useLearning } from './learner'
-import { AudioState, Reader, Recorder } from './LearningContent'
+import { Reader } from './LearningContent'
+import { AudioState } from './AudioPlayer'
+import { SpeakingPractice } from './SpeakingPractice'
 import { libraryLink } from './routes'
 
 export const results = {
@@ -95,9 +97,10 @@ export function Practice({ data, endpoint, chapter, version, href, attemptKey, a
     <p className="activity-label">{exerciseNames[data.type] ?? data.type}</p>
     <p id={promptId} className="prompt">{data.prompt}</p>
     {data.status === 'ready' && data.audio_url && <AudioState state={data.media_state} url={data.audio_url} onReady={setAudioReady} />}
-    {data.status !== 'ready' ? <>
+    {data.status === 'speaking_practice' ? <SpeakingPractice text={data.speaking_example} hint={data.speaking_hint}
+      media={data.audio_url ? data : undefined} rehearsal /> : data.status !== 'ready' ? <>
       <p role="status" className="notice"><Headphones size={18} aria-hidden="true" />{unavailable[data.status]}</p>
-      {data.status === 'speaking_unavailable' ? <Recorder /> : data.status === 'audio_unavailable' &&
+      {data.status === 'audio_unavailable' &&
         <a className="button" href={libraryLink('reading', chapter)}>อ่านเนื้อหาของบทนี้</a>}
     </> : <form ref={form} onSubmit={submit}>
       {data.options?.length ? <fieldset aria-labelledby={promptId} disabled={busy || !!feedback}>
