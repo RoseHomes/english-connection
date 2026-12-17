@@ -20,27 +20,40 @@ bearer = HTTPBearer(auto_error=False)
 PAGE_SIZE = 64
 
 
-def settings():
-    url = os.getenv("SUPABASE_URL", "").rstrip("/")
-    key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+def account_config():
+    url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if not url:
+        return None, "missing-supabase-url"
+    if not key:
+        return None, "missing-publishable-key"
     try:
         parts = urlsplit(url)
+        port = parts.port
     except ValueError:
-        return None
+        return None, "invalid-supabase-url"
     local = parts.scheme == "http" and parts.hostname in {"127.0.0.1", "localhost", "::1"}
-    if (not key or not parts.hostname or not (parts.scheme == "https" or local)
-            or parts.path or parts.query or parts.fragment or parts.username):
-        return None
+    if (not parts.hostname or not (parts.scheme == "https" or local)
+            or parts.path or parts.query or parts.fragment or parts.username is not None
+            or port == 0 or any(character.isspace() for character in url)):
+        return None, "invalid-supabase-url"
     # The config endpoint is public. Reject service and secret keys even if misconfigured.
-    if not key.startswith("sb_publishable_"):
-        return None
-    return url, key
+    if not key.startswith("sb_publishable_") or not key.removeprefix("sb_publishable_"):
+        return None, "invalid-publishable-key"
+    return (url, key), None
+
+
+def settings():
+    config, _ = account_config()
+    return config
 
 
 @router.get("/config")
 def public_config(response: Response):
     response.headers["Cache-Control"] = "no-store"
-    config = settings()
+    config, reason = account_config()
+    if reason:
+        response.headers["X-Account-Config-Status"] = reason
     return {"url": config[0], "key": config[1]} if config else None
 
 
