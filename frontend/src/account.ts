@@ -89,11 +89,11 @@ export function useAccount() {
           else if (callback === 'confirm') setNotice('ยืนยันอีเมลเรียบร้อยแล้ว')
           callbackToken = null
           clearCallback()
-          location.hash = '#/settings'
+          location.hash = '#/account'
         }
         if (event === 'PASSWORD_RECOVERY') {
           clearCallback()
-          location.hash = '#/settings'
+          location.hash = '#/account'
         }
         setSession(next)
         setReady(true)

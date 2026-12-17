@@ -1,9 +1,10 @@
 export type Workspace = { chapter: string; kind: 'lesson' | 'checkpoint'; id: string; index: number }
 export type Resume = Workspace & { version: string; title: string }
 export const destinations = ['vocabulary', 'grammar', 'reading', 'listening', 'speaking', 'writing',
-  'dialogues', 'review', 'assessments', 'progress', 'saved', 'settings'] as const
+  'dialogues', 'review', 'assessments', 'progress', 'saved'] as const
 export type Destination = typeof destinations[number]
 export type Route = { page: 'home' } | { page: 'curriculum' } | { page: 'chapter'; chapter: string } |
+  { page: 'settings' } | { page: 'account' } |
   ({ page: 'study' } & Workspace) | { page: 'library'; destination: Destination; chapter?: string; id?: string } |
   { page: 'practice'; chapter: string; group: string; id: string }
 
@@ -24,6 +25,8 @@ export function practiceLink(chapter: string, group: string, id: string) {
 
 export function parseRoute(hash: string): Route {
   if (hash === '#/curriculum') return { page: 'curriculum' }
+  if (hash === '#/settings') return { page: 'settings' }
+  if (hash === '#/account') return { page: 'account' }
   const parts = /^#\/([a-z]+)(?:\/(ec-v\d+-u\d+))?(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(hash)
   if (parts) {
     const [, name, chapter, resource, activity] = parts

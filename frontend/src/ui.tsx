@@ -3,7 +3,7 @@ import * as Select from '@radix-ui/react-select'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useRef } from 'react'
 import { Bookmark as BookmarkIcon, Check, ChevronDown, ChevronUp, Languages, Search } from 'lucide-react'
-import { useLearning, type TranslationMode } from './learner'
+import { playbackSpeeds, useLearning, type PlaybackSpeed, type TranslationMode } from './learner'
 import type { Bookmark } from './learningEvents'
 
 export function PageHeading({ label, title, description, action }: { label?: string; title: string; description?: string; action?: ReactNode }) {
@@ -60,7 +60,7 @@ function SearchPicker({ label, value, onChange, groups }: {
             </Dialog.Close>)}
           </section>)}
         </div>
-        <Dialog.Close className="button ghost">ปิด</Dialog.Close>
+        <div className="dialog-actions"><Dialog.Close className="button">ปิด</Dialog.Close></div>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
   </div>
@@ -95,17 +95,32 @@ export function Picker({ label, value, onChange, options, groups, searchable = f
   </div>
 }
 
-const modes: { id: TranslationMode; text: string }[] = [
-  { id: 'english', text: 'English only' }, { id: 'hints', text: 'Hints' }, { id: 'bilingual', text: 'Bilingual' },
-]
+function SegmentedControl<T extends string>({ label, options, value, onChange, className = '', lang }: {
+  label: string; options: readonly { value: T; label: string }[]; value: T; onChange: (value: T) => void;
+  className?: string; lang?: string
+}) {
+  const name = useId()
+  return <fieldset className={'segmented ' + className}>
+    <legend className="sr-only">{label}</legend>
+    {options.map(option => <label key={option.value}><input type="radio" name={name} checked={value === option.value}
+      onChange={() => onChange(option.value)} /><span lang={lang}>{option.label}</span></label>)}
+  </fieldset>
+}
+
+const modes = [
+  { value: 'english', label: 'English only' }, { value: 'hints', label: 'Hints' }, { value: 'bilingual', label: 'Bilingual' },
+] as const
 export function TranslationControl() {
   const { prefs, change } = useLearning()
-  const name = useId()
-  return <fieldset className="segmented translation-control">
-    <legend className="sr-only">โหมดแปลภาษา</legend>
-    {modes.map(mode => <label key={mode.id}><input type="radio" name={name} checked={prefs.translation === mode.id}
-      onChange={() => change({ translation: mode.id })} /><span lang="en">{mode.text}</span></label>)}
-  </fieldset>
+  return <SegmentedControl<TranslationMode> label="โหมดแปลภาษา" options={modes} value={prefs.translation}
+    onChange={translation => change({ translation })} lang="en" />
+}
+
+const speedOptions = playbackSpeeds.map(value => ({ value, label: value + '×' }))
+export function PlaybackSpeedControl({ value, onChange, label = 'ความเร็ว' }: {
+  value: PlaybackSpeed; onChange: (value: PlaybackSpeed) => void; label?: string
+}) {
+  return <SegmentedControl label={label} options={speedOptions} value={value} onChange={onChange} className="playback-speed" />
 }
 
 export function Translation({ text, allowed = true }: { text?: string; allowed?: boolean }) {

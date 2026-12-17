@@ -25,13 +25,50 @@ async function mailLink(request: APIRequestContext, email: string, type: string)
 }
 
 async function signIn(page: Page, email: string, value: string) {
-  await page.goto('/#/settings')
+  await page.goto('/#/account')
   const back = page.getByRole('button', { name: 'กลับไปเข้าสู่ระบบ' })
   if (await back.isVisible()) await back.click()
   await page.getByLabel('อีเมล', { exact: true }).fill(email)
   await page.getByLabel('รหัสผ่าน', { exact: true }).fill(value)
   await page.getByRole('button', { name: 'เข้าสู่ระบบ', exact: true }).click()
 }
+
+test('settings and account navigate independently and expose the email forms', async ({ page }) => {
+  const auth = 'https://auth-fixture.example'
+  await page.route('**/api/v1/account/config', route => route.fulfill({
+    json: { url: auth, key: 'sb_publishable_fixture' },
+  }))
+  await page.route(auth + '/auth/v1/**', route => route.fulfill({ json: {} }))
+
+  await page.goto('/settings')
+  await expect(page).toHaveURL(/#\/settings$/)
+  await expect(page.getByRole('group', { name: 'ความเร็วเริ่มต้น' })).toBeVisible()
+  await expect(page.getByLabel('อีเมล', { exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'เข้าสู่ระบบ', exact: true }).click()
+  await expect(page).toHaveURL(/#\/account$/)
+  await expect(page.getByRole('group', { name: 'ความเร็วเริ่มต้น' })).toHaveCount(0)
+  await expect(page.getByLabel('รหัสผ่าน', { exact: true })).toBeVisible()
+  const email = 'learner@example.com'
+  for (const [mode, heading, action, path, callback, notice] of [
+    ['สมัครสมาชิก', 'สมัครสมาชิก', 'สมัครสมาชิก', 'signup', 'confirm', 'ตรวจกล่องจดหมายเพื่อยืนยันอีเมลของคุณ'],
+    ['ลืมรหัสผ่าน', 'ตั้งรหัสผ่านใหม่', 'ส่งลิงก์ตั้งรหัสผ่าน', 'recover', 'recovery', 'หากอีเมลนี้มีบัญชี ระบบจะส่งลิงก์ตั้งรหัสผ่านให้'],
+    ['ขออีเมลยืนยันใหม่', 'ยืนยันอีเมล', 'ส่งอีเมลยืนยันอีกครั้ง', 'resend', 'confirm', 'ตรวจกล่องจดหมายสำหรับลิงก์ยืนยันอีเมล'],
+  ]) {
+    await page.getByRole('button', { name: mode, exact: true }).click()
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused()
+    await page.getByLabel('อีเมล', { exact: true }).fill(email)
+    if (path === 'signup') await page.getByLabel('รหัสผ่าน', { exact: true }).fill(password)
+    const outgoing = page.waitForRequest(request => request.url().startsWith(auth + '/auth/v1/' + path))
+    await page.getByRole('button', { name: action, exact: true }).click()
+    const request = await outgoing
+    expect(request.postDataJSON()).toMatchObject({ email })
+    expect(new URL(request.url()).searchParams.get('redirect_to')).toBe(new URL('/?auth=' + callback, page.url()).href)
+    await expect(page.getByRole('status')).toHaveText(notice)
+    await page.getByRole('button', { name: 'กลับไปเข้าสู่ระบบ', exact: true }).click()
+  }
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/settings$/)
+})
 
 test('Supabase email auth, guest import, retry, cross-device progress and scheduled review', async ({ page, browser, request, baseURL }) => {
   test.skip(!localMail || !baseURL, 'Requires the isolated Supabase Auth and Mailpit setup')
@@ -61,7 +98,7 @@ test('Supabase email auth, guest import, retry, cross-device progress and schedu
 
   await page.goto('/#/saved')
   await expect(page.getByText('ship', { exact: true })).toBeVisible()
-  await page.goto('/#/settings')
+  await page.goto('/#/account')
   await page.getByRole('button', { name: 'สมัครสมาชิก', exact: true }).click()
   await page.getByLabel('อีเมล', { exact: true }).fill(email)
   await page.getByLabel('รหัสผ่าน', { exact: true }).fill(password)
@@ -115,7 +152,7 @@ test('Supabase email auth, guest import, retry, cross-device progress and schedu
     await expect(device.getByText(/ทบทวนครบแล้ว/)).toBeVisible()
     await device.getByRole('button', { name: 'โหมดมืด' }).click()
     expect(await device.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
-    await device.goto('/#/settings')
+    await device.goto('/#/account')
     await expect(device.getByText('ซิงค์แล้ว', { exact: true })).toBeVisible()
 
     await page.goto('/#/saved')
@@ -127,7 +164,7 @@ test('Supabase email auth, guest import, retry, cross-device progress and schedu
     await device.getByRole('button', { name: 'ออกจากระบบ' }).click()
     await device.goto('/#/saved')
     await expect(device.getByText('ยังไม่มีรายการบันทึก')).toBeVisible()
-    await device.goto('/#/settings')
+    await device.goto('/#/account')
     await device.getByRole('button', { name: 'ลืมรหัสผ่าน' }).click()
     await device.getByLabel('อีเมล', { exact: true }).fill(email)
     await device.getByRole('button', { name: 'ส่งลิงก์ตั้งรหัสผ่าน' }).click()

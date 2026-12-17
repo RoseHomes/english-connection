@@ -15,19 +15,19 @@ import { libraryNames, SkillPage, SkillPractice } from './Libraries'
 import { CHAPTER_PATH, libraryLink, parseRoute, readLocal, studyLink, writeLocal, type Destination, type Route } from './routes'
 import { Loading, RequestError, useRequest } from './shared'
 import { Study } from './Study'
-import { Empty, matches, PageHeading, Picker, SaveButton, SearchField, TranslationControl } from './ui'
+import { Empty, matches, PageHeading, Picker, PlaybackSpeedControl, SaveButton, SearchField, TranslationControl } from './ui'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/noto-sans-thai'
 import './style.css'
 
-type NavItem = [id: 'home' | 'curriculum' | Destination, text: string, icon: LucideIcon]
+type NavItem = [id: 'home' | 'curriculum' | 'settings' | 'account' | Destination, text: string, icon: LucideIcon]
 const navigation: { group: string; items: NavItem[] }[] = [
   { group: 'เรียนรู้', items: [['home', 'หน้าแรก', Compass], ['curriculum', 'หลักสูตร', BookOpen], ['vocabulary', 'คำศัพท์', Layers], ['grammar', 'ไวยากรณ์', Languages]] },
   { group: 'ฝึกทักษะ', items: [['reading', 'การอ่าน', BookOpenText], ['listening', 'การฟัง', Headphones], ['speaking', 'การพูด', Mic],
     ['writing', 'การเขียน', PencilLine], ['dialogues', 'บทสนทนา', MessagesSquare]] },
   { group: 'การเรียนของฉัน', items: [['review', 'ทบทวน', RotateCcw], ['assessments', 'แบบประเมิน', ClipboardCheck],
     ['progress', 'ความคืบหน้า', ChartNoAxesColumnIncreasing], ['saved', 'รายการบันทึก', Bookmark]] },
-  { group: '', items: [['settings', 'ตั้งค่า', Settings]] },
+  { group: '', items: [['settings', 'ตั้งค่า', Settings], ['account', 'บัญชี', UserRound]] },
 ]
 const navHref = (id: NavItem[0]) => id === 'home' ? '#/' : '#/' + id
 function navActive(route: Route) {
@@ -247,12 +247,10 @@ function SavedPage() {
   </>
 }
 
-function SettingsPage({ account }: { account: AccountState }) {
+function SettingsPage() {
   const { prefs, change } = useLearning()
   const row = (title: string, detail: string, control: ReactNode) => <div className="setting-row"><div><h2>{title}</h2><p>{detail}</p></div>{control}</div>
-  return <><PageHeading title="ตั้งค่า" label="SETTINGS" />
-    <AccountPanel key={account.session?.user.id ?? 'guest'} account={account} />
-    {!account.recovery &&
+  return <div className="settings-page"><PageHeading title="ตั้งค่า" label="SETTINGS" description="ปรับการอ่านและการฝึกให้เหมาะกับคุณ" />
     <section className="resource-panel settings-panel">
       {row('รูปแบบหน้าจอ', 'เลือกโหมดสว่างหรือโหมดมืด', <Picker label="ธีม" value={prefs.dark ? 'dark' : 'light'} onChange={value => change({ dark: value === 'dark' })}
         options={[{ value: 'light', label: 'สว่าง' }, { value: 'dark', label: 'มืด' }]} />)}
@@ -260,10 +258,17 @@ function SettingsPage({ account }: { account: AccountState }) {
       {row('ขนาดชุดฝึก', 'จำนวนข้อต่อชุดในแบบฝึกตามทักษะและบัตรคำ', <Picker label="จำนวนต่อชุด" value={String(prefs.sessionSize)}
         options={[5, 10, 15].map(size => ({ value: String(size), label: String(size) + ' รายการ' }))}
         onChange={value => change({ sessionSize: Number(value) as 5 | 10 | 15 })} />)}
-      {row('เสียงและไมโครโฟน', 'ตั้งความเร็วเริ่มต้นสำหรับเสียงอ้างอิงเมื่อมีไฟล์พร้อมเล่น', <Picker label="ความเร็วเริ่มต้น" value={prefs.audioSpeed}
-        onChange={audioSpeed => change({ audioSpeed })} options={['0.75', '1', '1.25'].map(value => ({ value, label: value + '×' }))} />)}
-    </section>}
-  </>
+      {row('เสียงและไมโครโฟน', 'ใช้ความเร็วนี้เมื่อเปิดเสียง คุณเปลี่ยนระหว่างเล่นได้ ส่วนสิทธิ์ไมโครโฟนจัดการในเบราว์เซอร์', <PlaybackSpeedControl
+        label="ความเร็วเริ่มต้น" value={prefs.audioSpeed} onChange={audioSpeed => change({ audioSpeed })} />)}
+    </section>
+  </div>
+}
+
+function AccountPage({ account }: { account: AccountState }) {
+  return <div className={'account-page' + (account.session && !account.recovery ? ' account-profile' : '')}>
+    <PageHeading title="บัญชี" label="ACCOUNT" />
+    <AccountPanel key={account.session?.user.id ?? 'guest'} account={account} />
+  </div>
 }
 
 function App() {
@@ -292,10 +297,11 @@ function App() {
     document.documentElement.dataset.theme = prefs.dark ? 'dark' : 'light'
     writeLocal(PREFERENCES, prefs)
   }, [prefs])
-  const active = navActive(route)
+  const active = account.recovery ? 'account' : navActive(route)
   const label = navigation.flatMap(group => group.items).find(([id]) => id === active)?.[1]
   let content: ReactNode
-  if (account.recovery || (route.page === 'library' && route.destination === 'settings')) content = <SettingsPage account={account} />
+  if (account.recovery || route.page === 'account') content = <AccountPage account={account} />
+  else if (route.page === 'settings') content = <SettingsPage />
   else if (!learning.ready) content = <Loading />
   else if (route.page === 'home') content = <Home />
   else if (route.page === 'curriculum') content = <Curriculum />
@@ -323,9 +329,10 @@ function App() {
               </Dialog.Content></Dialog.Portal>
             </Dialog.Root>
             <span className="location-divider" /><span>{label}</span>
-            {route.page === 'study' && <><ChevronRight size={14} /><span>{route.kind === 'checkpoint' ? 'แบบประเมิน' : 'บทเรียน'}</span></>}
+            {active === 'curriculum' && route.page === 'study' && <><ChevronRight size={14} /><span>{route.kind === 'checkpoint' ? 'แบบประเมิน' : 'บทเรียน'}</span></>}
           </div>
-          <div className="top-actions"><a className="icon-button" href="#/settings" aria-label={account.session ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'} title={account.session ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'}><UserRound size={20} /></a>
+          <div className="top-actions"><a className="icon-button" href="#/account" aria-current={active === 'account' ? 'page' : undefined}
+            aria-label={account.session ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'} title={account.session ? 'บัญชีของฉัน' : 'เข้าสู่ระบบ'}><UserRound size={20} /></a>
           <button className="icon-button" aria-label={prefs.dark ? 'โหมดสว่าง' : 'โหมดมืด'} title={prefs.dark ? 'โหมดสว่าง' : 'โหมดมืด'} onClick={() => setPrefs(prev => ({ ...prev, dark: !prev.dark }))}>
             {prefs.dark ? <Sun size={20} /> : <Moon size={19} />}
           </button></div>

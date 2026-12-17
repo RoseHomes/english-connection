@@ -103,8 +103,8 @@ export function Recorder() {
     <p className="muted">คลิปจะอยู่ในหน้านี้ชั่วคราว จำกัดคลิปละ 2 นาที</p>
     {supported ? <div className="inline-actions">
       {phase === 'recording' ? <button className="primary" onClick={stop}><Square size={16} />หยุดบันทึก</button>
-        : <button disabled={phase !== 'idle'} onClick={start}><Mic size={17} />{phase === 'request' ? 'กำลังขอสิทธิ์…' : phase === 'saving' ? 'กำลังเตรียมเสียง…' : 'เริ่มบันทึก'}</button>}
-      {phase === 'recording' && <span role="status">กำลังบันทึกเสียง</span>}
+        : <button className="primary" disabled={phase !== 'idle'} onClick={start}><Mic size={17} />{phase === 'request' ? 'กำลังขอสิทธิ์…' : phase === 'saving' ? 'กำลังเตรียมเสียง…' : 'เริ่มบันทึก'}</button>}
+      {phase === 'recording' && <span className="media-state" role="status">กำลังบันทึกเสียง</span>}
     </div> : <p role="status">{window.isSecureContext
       ? 'เบราว์เซอร์นี้ไม่รองรับการอัดเสียง ลองอ่านออกเสียงด้วยตนเอง'
       : 'เปิดหน้านี้ผ่าน HTTPS หรือ localhost เพื่อใช้ไมโครโฟน'}</p>}

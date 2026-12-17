@@ -1,9 +1,15 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Cloud, UserRound } from 'lucide-react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Cloud } from 'lucide-react'
 import { authRedirect, type AccountState } from './account'
 import { useLearning } from './learner'
 
 type Mode = 'login' | 'register' | 'forgot' | 'resend'
+const authCopy: Record<Mode, { heading: string; description: string; action: string }> = {
+  login: { heading: 'เข้าสู่ระบบ', description: 'เข้าสู่ระบบเพื่อเรียนต่อและทบทวนบนอุปกรณ์อื่น', action: 'เข้าสู่ระบบ' },
+  register: { heading: 'สมัครสมาชิก', description: 'ใช้อีเมลที่คุณเข้าถึงได้เพื่อยืนยันบัญชี', action: 'สมัครสมาชิก' },
+  forgot: { heading: 'ตั้งรหัสผ่านใหม่', description: 'กรอกอีเมลของบัญชีเพื่อขอลิงก์ตั้งรหัสผ่านใหม่', action: 'ส่งลิงก์ตั้งรหัสผ่าน' },
+  resend: { heading: 'ยืนยันอีเมล', description: 'กรอกอีเมลที่ใช้สมัครเพื่อรับลิงก์ยืนยันใหม่', action: 'ส่งอีเมลยืนยันอีกครั้ง' },
+}
 
 function authError(error: unknown) {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : ''
@@ -23,6 +29,7 @@ export function AccountPanel({ account }: { account: AccountState }) {
   const [mode, setMode] = useState<Mode>('login')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; error?: boolean }>()
+  const heading = useRef<HTMLHeadingElement>(null)
   const { client, session, recovery } = account
   const syncLabels = {
     guest: 'เรียนในเบราว์เซอร์นี้', ready: 'ซิงค์แล้ว', syncing: 'กำลังซิงค์…', error: 'ซิงค์ไม่สำเร็จ ข้อมูลที่บันทึกไว้จะรอส่งอีกครั้ง',
@@ -44,22 +51,26 @@ export function AccountPanel({ account }: { account: AccountState }) {
       return text
     })
   }
-  function changeMode(next: Mode) { setMode(next); setMessage(undefined) }
-  const wrap = (content: ReactNode) => <section className="resource-panel account-panel">
-    <div className="resource-header"><h2><UserRound size={21} /> บัญชีของฉัน</h2></div>
+  function changeMode(next: Mode) {
+    setMode(next)
+    setMessage(undefined)
+    requestAnimationFrame(() => heading.current?.focus())
+  }
+  const wrap = (title: string, content: ReactNode, description?: string) => <section className="resource-panel account-panel">
+    <header className="account-heading"><h2 ref={heading} tabIndex={-1}>{title}</h2>
+      {description && <p className="muted">{description}</p>}</header>
     {account.notice && !message && <p className="notice" role="status">{account.notice}</p>}
     {message?.text && <p className="notice" role={message.error ? 'alert' : 'status'}>{message.text}</p>}
     {content}
   </section>
-  if (!account.ready) return wrap(<p role="status">กำลังโหลดบัญชี…</p>)
-  if (!client) return wrap(<><p>{account.unavailable ? 'ติดต่อบริการบัญชีไม่ได้ในขณะนี้' : 'ยังเปิดใช้บัญชีไม่ได้ คุณเรียนต่อในเบราว์เซอร์นี้ได้'}</p>
+  if (!account.ready) return wrap('บัญชีของฉัน', <p role="status">กำลังโหลดบัญชี…</p>)
+  if (!client) return wrap('บัญชีของฉัน', <><p>{account.unavailable ? 'ติดต่อบริการบัญชีไม่ได้ในขณะนี้' : 'ยังเปิดใช้บัญชีไม่ได้ คุณเรียนต่อในเบราว์เซอร์นี้ได้'}</p>
     {account.unavailable && <button onClick={account.retry}>ลองอีกครั้ง</button>}</>)
 
   if (!session) {
-    const title = { login: 'เข้าสู่ระบบ', register: 'สมัครสมาชิก', forgot: 'ส่งลิงก์ตั้งรหัสผ่าน', resend: 'ส่งอีเมลยืนยันอีกครั้ง' }[mode]
-    return wrap(<>
-      <p className="muted">เข้าสู่ระบบเพื่อเรียนต่อจากขั้นเดิมและทบทวนบนอุปกรณ์อื่น</p>
-      <form key={mode} className="account-form" onSubmit={event => submit(event, async fields => {
+    const copy = authCopy[mode]
+    return wrap(copy.heading, <>
+      <form key={mode} className="account-form auth-form" onSubmit={event => submit(event, async fields => {
         const email = String(fields.get('email')).trim()
         const password = String(fields.get('password') ?? '')
         if (mode === 'login') {
@@ -84,19 +95,19 @@ export function AccountPanel({ account }: { account: AccountState }) {
         <label>อีเมล<input name="email" type="email" autoComplete="email" maxLength={320} required /></label>
         {(mode === 'login' || mode === 'register') && <label>รหัสผ่าน<input name="password" type="password" maxLength={128}
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 8 : undefined} required /></label>}
-        <button className="primary" disabled={busy}>{title}</button>
+        <button className="primary" disabled={busy}>{copy.action}</button>
       </form>
-      <div className="inline-actions">
+      <div className="inline-actions auth-actions">
         {mode !== 'login' ? <button className="ghost" disabled={busy} onClick={() => changeMode('login')}>กลับไปเข้าสู่ระบบ</button> : <>
-          <button className="ghost" disabled={busy} onClick={() => changeMode('register')}>สมัครสมาชิก</button>
+          <button disabled={busy} onClick={() => changeMode('register')}>สมัครสมาชิก</button>
           <button className="ghost" disabled={busy} onClick={() => changeMode('forgot')}>ลืมรหัสผ่าน</button>
           <button className="ghost" disabled={busy} onClick={() => changeMode('resend')}>ขออีเมลยืนยันใหม่</button>
         </>}
       </div>
-    </>)
+    </>, copy.description)
   }
 
-  const passwordForm = <form className="account-form" onSubmit={event => submit(event, async fields => {
+  const passwordForm = <form className={'account-form' + (recovery ? ' auth-form' : '')} onSubmit={event => submit(event, async fields => {
     const password = String(fields.get('password'))
     const current = fields.get('current')
     const { error } = await client.auth.updateUser({ password, ...(current ? { current_password: String(current) } : {}) })
@@ -114,10 +125,11 @@ export function AccountPanel({ account }: { account: AccountState }) {
     changeMode('login')
     return 'ออกจากระบบแล้ว'
   })
-  if (recovery) return wrap(<><p>ตั้งรหัสผ่านใหม่สำหรับ {session.user.email}</p>{passwordForm}
-    <div><button className="ghost" disabled={busy} onClick={signOut}>ออกจากระบบ</button></div></>)
+  if (recovery) return wrap('ตั้งรหัสผ่านใหม่', <>{passwordForm}
+    <div className="inline-actions auth-actions"><button className="ghost" disabled={busy} onClick={signOut}>ออกจากระบบ</button></div></>,
+  'ตั้งรหัสผ่านใหม่สำหรับ ' + session.user.email)
 
-  return wrap(<>
+  return wrap('บัญชีของฉัน', <>
     <div className="account-identity">
       <div><strong>{session.user.email}</strong><p className="muted" role="status"><Cloud size={16} /> {syncLabels[learning.status]}</p></div>
       <button disabled={busy} onClick={signOut}>ออกจากระบบ</button>

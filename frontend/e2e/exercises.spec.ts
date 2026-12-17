@@ -64,7 +64,7 @@ for (const [name, { chapter, activity }] of representatives) {
     if (activity.options?.length) {
       const index = activity.options.indexOf(activity.answer)
       expect(index >= 0).toBeTruthy()
-      await page.getByRole('radio').nth(index).check()
+      await page.locator('.choices').getByRole('radio').nth(index).check()
     } else if (type === 'fill_blank') {
       await page.locator('.inline-blank input').fill(activity.answer)
     } else if (type === 'word_order') {

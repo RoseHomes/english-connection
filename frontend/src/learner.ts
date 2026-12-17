@@ -3,8 +3,10 @@ import { emptyActivity, type Activity, type Change, type ReviewCard } from './le
 import { readLocal, type Resume } from './routes'
 
 export const PREFERENCES = 'english-connection.preferences.v1'
+export const playbackSpeeds = ['0.75', '1', '1.25'] as const
+export type PlaybackSpeed = typeof playbackSpeeds[number]
 export type TranslationMode = 'english' | 'hints' | 'bilingual'
-export type Preferences = { dark: boolean; translation: TranslationMode; collapsed: boolean; sessionSize: 5 | 10 | 15; audioSpeed: string }
+export type Preferences = { dark: boolean; translation: TranslationMode; collapsed: boolean; sessionSize: 5 | 10 | 15; audioSpeed: PlaybackSpeed }
 export const readPreferences = (): Preferences => {
   const stored = readLocal<Partial<Preferences> & { translations?: boolean }>(PREFERENCES, {})
   return {
@@ -13,7 +15,7 @@ export const readPreferences = (): Preferences => {
       ? stored.translation : stored.translations === false ? 'english' : stored.translations === true ? 'bilingual' : 'hints',
     collapsed: stored.collapsed === true,
     sessionSize: stored.sessionSize === 5 || stored.sessionSize === 15 ? stored.sessionSize : 10,
-    audioSpeed: ['0.75', '1', '1.25'].includes(stored.audioSpeed ?? '') ? stored.audioSpeed! : '1',
+    audioSpeed: playbackSpeeds.find(speed => speed === stored.audioSpeed) ?? '1',
   }
 }
 

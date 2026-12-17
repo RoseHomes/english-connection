@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Headphones, Play, RotateCcw } from 'lucide-react'
-import { useLearning } from './learner'
-import { Picker } from './ui'
+import { useLearning, type PlaybackSpeed } from './learner'
+import { Picker, PlaybackSpeedControl } from './ui'
 
 export type SentenceCue = { text: string; start: number; end: number }
 let playing: HTMLAudioElement | undefined
@@ -30,7 +30,7 @@ function AudioPlayer({ url, label, cues, preload, onReady, onDuration }: {
   const range = useRef<SentenceCue | null>(null)
   const frame = useRef(0)
   const { prefs } = useLearning()
-  const [customRate, setRate] = useState<string>()
+  const [customRate, setRate] = useState<PlaybackSpeed>()
   const rate = customRate ?? prefs.audioSpeed
   const [error, setError] = useState('')
   const [selected, setSelected] = useState('0')
@@ -79,7 +79,7 @@ function AudioPlayer({ url, label, cues, preload, onReady, onDuration }: {
   }
 
   return <div className="audio-player">
-    <audio ref={audio} controls preload={preload} src={url} aria-label={label}
+    <audio ref={audio} controls controlsList="noplaybackrate" preload={preload} src={url} aria-label={label}
       onPlay={event => {
         if (playing !== event.currentTarget) pauseAudio()
         playing = event.currentTarget
@@ -99,17 +99,16 @@ function AudioPlayer({ url, label, cues, preload, onReady, onDuration }: {
         onReady?.(true)
       }}
       onError={() => { setError('โหลดเสียงไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองใหม่'); onReady?.(false) }} />
-    <div className="inline-actions">
+    <div className="audio-actions">
       <button type="button" className="ghost" onClick={() => play()}><RotateCcw size={16} />เล่นซ้ำ</button>
-      <Picker label="ความเร็ว" value={rate} options={['0.75', '1', '1.25'].map(value => ({ value, label: value + '×' }))}
-        onChange={setRate} />
+      <PlaybackSpeedControl value={rate} onChange={setRate} />
     </div>
     {cue && <div className="sentence-controls">
       <Picker label="เลือกประโยค" value={selected} onChange={setSelected}
         options={cues.map((sentence, index) => ({ value: String(index), label: (index + 1) + '. ' + sentence.text }))} />
       <button type="button" onClick={() => play(cue)}><Play size={16} />เล่นประโยคนี้</button>
     </div>}
-    {error && <div className="inline-actions"><p role="alert" className="error-text">{error}</p>
+    {error && <div className="inline-actions audio-error"><p role="alert" className="error-text">{error}</p>
       <button type="button" onClick={() => { setError(''); audio.current?.load() }}>โหลดเสียงใหม่</button>
     </div>}
   </div>
