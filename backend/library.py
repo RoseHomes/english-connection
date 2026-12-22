@@ -1,5 +1,6 @@
 ﻿"""Allowlisted, version-scoped projections for skill discovery."""
 import re
+from collections import Counter, defaultdict
 
 from sqlalchemy import select
 
@@ -36,6 +37,39 @@ def fields(data, keys):
     return {key: data[key] for key in keys if key in data}
 
 
+def dialogue_response_ids(conn, chapter, version, dialogues):
+    """Resolve the authored opening and response within their shared lesson."""
+    exchanges = {}
+    for row in dialogues:
+        turns = row.payload["turns"]
+        if len(turns) >= 2 and turns[0]["speaker"] != turns[1]["speaker"]:
+            exchanges[row.source_id] = (turns[0]["en"], turns[1]["en"])
+
+    exercises = defaultdict(list)
+    for row in rows(conn, db.exercises, chapter, version,
+                    db.exercises.c.payload["type"].astext == "dialogue_response",
+                    db.exercises.c.payload["availability"].astext == "ready"):
+        exercise = row.payload
+        _, cue, opening = exercise["prompt"].partition("ตอบคู่สนทนา: ")
+        if cue:
+            exercises[exercise["lesson_id"], opening, exercise["answer"]].append(row.source_id)
+
+    matches = defaultdict(set)
+    for row in rows(conn, db.lessons, chapter, version):
+        lesson = row.payload
+        exercise_ids = set(lesson["exercise_ids"])
+        for step in lesson["steps"]:
+            dialogue_id = step.get("dialogue_id") if step["type"] == "dialogue_card" else None
+            if dialogue_id in exchanges:
+                matches[dialogue_id].update(
+                    exercise_ids.intersection(exercises.get((row.source_id, *exchanges[dialogue_id]), ()))
+                )
+
+    uses = Counter(exercise_id for ids in matches.values() for exercise_id in ids)
+    return {dialogue_id: exercise_id for dialogue_id, ids in matches.items() if len(ids) == 1
+            for exercise_id in ids if uses[exercise_id] == 1}
+
+
 def library_rows(conn, chapter, version, kind):
     table, keys = LIBRARY_TABLES[kind]
     media = media_index(conn, chapter, version)
@@ -48,10 +82,17 @@ def library_rows(conn, chapter, version, kind):
                 **media_view(chapter, version, aid, media.get(aid)),
             }
     items = []
-    for row in rows(conn, table, chapter, version):
+    library = rows(conn, table, chapter, version)
+    response_ids = {}
+    if kind == "dialogues":
+        library = list(library)
+        response_ids = dialogue_response_ids(conn, chapter, version, library)
+    for row in library:
         data = row.payload
         item = {"id": row.source_id, **fields(data, keys)}
         if kind == "dialogues":
+            if row.source_id in response_ids:
+                item["response_exercise_id"] = response_ids[row.source_id]
             item["turns"] = [{**fields(turn, ("en", "th", "speaker")),
                               **media_view(chapter, version, turn.get("audio_id"), media.get(turn.get("audio_id")))}
                              for turn in data["turns"]]

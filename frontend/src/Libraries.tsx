@@ -186,10 +186,10 @@ function ReadingLibrary({ chapter, id }: { chapter: string; id?: string }) {
 function DialogueLibrary({ chapter, id }: { chapter: string; id?: string }) {
   const result = useLibrary<Dialogue>(chapter, 'dialogues')
   return <Data result={result}>{({ items }) => <ResourceTabs items={items} id={id} chapter={chapter} destination="dialogues"
-    label={item => item.title_th}>{item => <>
-      <DialoguePlayer dialogue={{ ...item, title_th: '' }} />
-      <a className="button primary" href={practiceLink(chapter, 'dialogue-practice', 'start')}>ฝึกโต้ตอบจากบทนี้ <ArrowRight size={16} /></a>
-    </>}</ResourceTabs>}</Data>
+    label={item => item.title_th}>{item => <DialoguePlayer dialogue={{ ...item, title_th: '' }}
+      interaction={{ exerciseHref: item.response_exercise_id
+        ? practiceLink(chapter, 'activity', item.response_exercise_id) : undefined }} />
+    }</ResourceTabs>}</Data>
 }
 
 function GrammarLibrary({ chapter, id }: { chapter: string; id?: string }) {

@@ -90,7 +90,10 @@ export function Reader({ reading, chapter, allowed = true, questions = true, glo
   </div>
 }
 
-export function DialoguePlayer({ dialogue }: { dialogue: Omit<Dialogue, 'id'> }) {
+export function DialoguePlayer({ dialogue, interaction }: {
+  dialogue: Omit<Dialogue, 'id'>
+  interaction?: { exerciseHref?: string }
+}) {
   const { prefs } = useLearning()
   const [role, setRole] = useState('')
   const [selection, setSelection] = useState({ index: 0, play: false })
@@ -153,6 +156,13 @@ export function DialoguePlayer({ dialogue }: { dialogue: Omit<Dialogue, 'id'> })
     }
   }
 
+  function startRolePractice() {
+    const learner = role || speakers[1]
+    setRole(learner)
+    const opening = dialogue.turns[0]
+    select(0, opening.speaker !== learner && !!opening.audio_url)
+  }
+
   function finishSentence(element: HTMLAudioElement) {
     if (!running || delay.current !== undefined) return
     if (!autoPlay || ownTurn || !next) {
@@ -173,6 +183,10 @@ export function DialoguePlayer({ dialogue }: { dialogue: Omit<Dialogue, 'id'> })
       <Picker label="บทบาทของคุณ" value={role ? String(speakers.indexOf(role)) : 'all'}
         onChange={value => { setRole(speakers[Number(value)] ?? ''); select(0) }}
         options={[{ value: 'all', label: 'อ่านทุกบทบาท' }, ...speakers.map((speaker, i) => ({ value: String(i), label: speaker }))]} />
+      {interaction && (interaction.exerciseHref
+        ? <a className="button primary" href={interaction.exerciseHref}>โต้ตอบกับบทสนทนานี้ <ArrowRight size={16} /></a>
+        : speakers.length > 1 && <button type="button" className="primary" onClick={startRolePractice}>
+          โต้ตอบกับบทสนทนานี้ <ArrowRight size={16} /></button>)}
     </div>
     {turn && <div className="dialogue-toolbar inline-actions" ref={toolbar}>
       <button type="button" role="switch" aria-checked={autoPlay} onClick={() => {

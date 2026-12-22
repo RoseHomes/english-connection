@@ -33,7 +33,7 @@ export type Exercise = Media & {
 export type ActivityCard = Pick<Exercise, 'id' | 'type' | 'status'>
 export type Vocabulary = TextPair & { id: string; pos: string; ipa_us?: string | null; example_en: string; example_th: string; example_audio?: Media }
 export type Reading = TextPair & { id: string; questions: string[] }
-export type Dialogue = { id: string; title_th: string; turns: (TextPair & { speaker: string })[] }
+export type Dialogue = { id: string; title_th: string; turns: (TextPair & { speaker: string })[]; response_exercise_id?: string }
 export type Concept = { id: string; title_th: string; objective_th: string; text_th: string; estimated_minutes: number;
   examples: (TextPair & { id: string })[]; practice_index: number | null }
 export type ReviewSet = { id: string; day: number; note_th: string; exercise_ids: string[] }
