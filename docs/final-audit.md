@@ -66,4 +66,28 @@ The initial JavaScript entry chunk went from 474,607 to 455,245 bytes, or from 1
 - Editorial changes affect the three private canonical JSON files, `backend/content.py`, `backend/api.py`, `scripts/import_content.py`, `backend/data/review-index.json`, practice and study feedback and the related tests.
 - Reproducible audit commands are in `scripts/editorial_audit.py` and `scripts/audit_audio.py`. Local database, media, test, performance and UI evidence is under `local/final-audit/`. These ignored files are for private maintenance.
 
-No application deployment, push or commit was performed.
+## Verification commands
+
+Use these commands from the repository root after completing the [local setup](architecture.md#local-setup-on-windows).
+
+```powershell
+.venv/Scripts/python -m ruff check backend scripts tests
+.venv/Scripts/python -m pytest
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run test
+npm.cmd --prefix frontend run test:e2e
+```
+
+The browser tests use installed Chrome and expect the running frontend, FastAPI, and the imported real first two chapters. Set `EC_BROWSER_URL` to test a different origin, such as a local production smoke server. In a private checkout with `docs/chapter/`, set `EC_EXPECT_COMPLETE=1` to include the complete curriculum and one real instance of each exercise type.
+
+For a production-style smoke test, install `requirements.lock` for the local Uvicorn runner and build the frontend. Export the **transaction-pooler** `DATABASE_URL` in the shell, then run `.venv/Scripts/python -m uvicorn backend.vercel:app --host 127.0.0.1 --port 8080`. This serves the compiled files and API on port 8080 without Vite's development proxy.
+
+The PostgreSQL tests require a separate migrated database whose name ends in `_test`. They use synthetic records. Set `TEST_DATABASE_URL` to its migration-role URL and `TEST_RUNTIME_DATABASE_URL` to its restricted runtime URL. For learner foreign key tests, initialize the Supabase Auth schema in the isolated database before migrating. Missing test URLs cause the relevant integration tests to skip.
+
+Run `.venv/Scripts/python -m scripts.editorial_audit` to generate six private per-volume ledgers and source hashes. Run `local/audio-venv/Scripts/python -m scripts.audit_audio` to verify every cache asset against the pinned audio recipe and decode each MP3. The default reports live in ignored `local/final-audit/`.
+
+For the real Auth browser test, point `EC_BROWSER_URL` at a running app backed by an isolated Supabase Auth and PostgreSQL instance with the curriculum imported, and set `EC_TEST_MAILPIT` to its Mailpit HTTP origin. The test creates randomized accounts and follows actual signup and recovery email links. Use a disposable mail sink and Auth instance for this test.
+
+No application deployment, push or commit was performed during the audit.

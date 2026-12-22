@@ -38,4 +38,6 @@ Chapter-scoped record tables use a composite primary key of chapter, revision an
 - Placement uses the same verified account UUID. Its forced row-level security also accepts the transaction-local guest digest. The runtime role can read and insert attempts and update their mutable fields. Role access excludes DELETE. A guest transfer scopes the transaction to both verified owners and atomically moves the guest attempts into the account.
 - The local Supabase configuration uses the shared session pooler. Vercel uses the shared transaction pooler with the same restricted runtime role, `sslmode=verify-full`, and the bundled public Supabase CA. Client TLS and database-session TLS describe different segments of the connection. See [Supabase PostgreSQL connection documentation](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
+Use separate `DATABASE_URL`, `MIGRATION_DATABASE_URL`, and `IMPORT_DATABASE_URL` values in the ignored root `.env`. Start FastAPI without a process-level override to use its configured runtime URL. Follow the [database and Supabase plan](architecture.md#database-and-supabase-plan) before applying migrations or grants.
+
 Run `python -m scripts.verify_content --report local/content-verification.json` with the server-only migration URL to compare the database to the source without changing either.
