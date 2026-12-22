@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Cloud } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Cloud, Eye, EyeOff } from 'lucide-react'
 import { authRedirect, type AccountState } from './account'
 import { useLearning } from './learner'
 import { placementLink } from './routes'
@@ -23,6 +23,37 @@ function authError(error: unknown) {
     case 'over_request_rate_limit': return 'ส่งคำขอบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่'
     default: return 'ดำเนินการไม่สำเร็จ กรุณาตรวจข้อมูลแล้วลองอีกครั้ง'
   }
+}
+
+function PasswordField({ label, name, autoComplete, minLength }: {
+  label: string
+  name: string
+  autoComplete: 'current-password' | 'new-password'
+  minLength?: number
+}) {
+  const id = useId()
+  const input = useRef<HTMLInputElement>(null)
+  const [visible, setVisible] = useState(false)
+  const action = `${visible ? 'ซ่อน' : 'แสดง'}${label}`
+
+  useEffect(() => {
+    const form = input.current?.form
+    const hidePassword = () => setVisible(false)
+    form?.addEventListener('reset', hidePassword)
+    return () => form?.removeEventListener('reset', hidePassword)
+  }, [])
+
+  return <div className="password-field">
+    <label htmlFor={id}>{label}</label>
+    <div className="password-control">
+      <input ref={input} id={id} name={name} type={visible ? 'text' : 'password'}
+        autoComplete={autoComplete} autoCapitalize="none" spellCheck={false} minLength={minLength} maxLength={128} required />
+      <button type="button" className="icon-button" aria-label={action} aria-controls={id} title={action}
+        onClick={() => setVisible(previous => !previous)}>
+        {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      </button>
+    </div>
+  </div>
 }
 
 export function AccountPanel({ account }: { account: AccountState }) {
@@ -94,8 +125,8 @@ export function AccountPanel({ account }: { account: AccountState }) {
         return 'หากอีเมลนี้มีบัญชี ระบบจะส่งลิงก์ตั้งรหัสผ่านให้'
       })}>
         <label>อีเมล<input name="email" type="email" autoComplete="email" maxLength={320} required /></label>
-        {(mode === 'login' || mode === 'register') && <label>รหัสผ่าน<input name="password" type="password" maxLength={128}
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 8 : undefined} required /></label>}
+        {(mode === 'login' || mode === 'register') && <PasswordField label="รหัสผ่าน" name="password"
+          autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'register' ? 8 : undefined} />}
         <button className="primary" disabled={busy}>{copy.action}</button>
       </form>
       <div className="inline-actions auth-actions">
@@ -116,8 +147,8 @@ export function AccountPanel({ account }: { account: AccountState }) {
     if (recovery) account.finishRecovery()
     return 'บันทึกรหัสผ่านใหม่แล้ว'
   })}>
-    {!recovery && <label>รหัสผ่านปัจจุบัน<input name="current" type="password" autoComplete="current-password" maxLength={128} required /></label>}
-    <label>รหัสผ่านใหม่<input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>
+    {!recovery && <PasswordField label="รหัสผ่านปัจจุบัน" name="current" autoComplete="current-password" />}
+    <PasswordField label="รหัสผ่านใหม่" name="password" autoComplete="new-password" minLength={8} />
     <button className="primary" disabled={busy}>บันทึกรหัสผ่านใหม่</button>
   </form>
   const signOut = () => void run(async () => {

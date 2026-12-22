@@ -47,7 +47,15 @@ test('settings and account navigate independently and expose the email forms', a
   await page.getByRole('link', { name: 'เข้าสู่ระบบ', exact: true }).click()
   await expect(page).toHaveURL(/#\/account$/)
   await expect(page.getByRole('group', { name: 'ความเร็วเริ่มต้น' })).toHaveCount(0)
-  await expect(page.getByLabel('รหัสผ่าน', { exact: true })).toBeVisible()
+  const passwordField = page.getByLabel('รหัสผ่าน', { exact: true })
+  await expect(passwordField).toHaveAttribute('type', 'password')
+  await passwordField.fill(password)
+  await page.getByRole('button', { name: 'แสดงรหัสผ่าน', exact: true }).press('Space')
+  await expect(passwordField).toHaveAttribute('type', 'text')
+  await expect(passwordField).toHaveValue(password)
+  await page.getByRole('button', { name: 'ซ่อนรหัสผ่าน', exact: true }).click()
+  await expect(passwordField).toHaveAttribute('type', 'password')
+  await expect(passwordField).toHaveValue(password)
   const email = 'learner@example.com'
   for (const [mode, heading, action, path, callback, notice] of [
     ['สมัครสมาชิก', 'สมัครสมาชิก', 'สมัครสมาชิก', 'signup', 'confirm', 'ตรวจกล่องจดหมายเพื่อยืนยันอีเมลของคุณ'],
@@ -57,13 +65,24 @@ test('settings and account navigate independently and expose the email forms', a
     await page.getByRole('button', { name: mode, exact: true }).click()
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused()
     await page.getByLabel('อีเมล', { exact: true }).fill(email)
-    if (path === 'signup') await page.getByLabel('รหัสผ่าน', { exact: true }).fill(password)
+    if (path === 'signup') {
+      await expect(passwordField).toHaveAttribute('type', 'password')
+      await expect(passwordField).toHaveValue('')
+      await passwordField.fill(password)
+      await page.getByRole('button', { name: 'แสดงรหัสผ่าน', exact: true }).click()
+      await expect(passwordField).toHaveAttribute('type', 'text')
+    }
     const outgoing = page.waitForRequest(request => request.url().startsWith(auth + '/auth/v1/' + path))
     await page.getByRole('button', { name: action, exact: true }).click()
     const request = await outgoing
     expect(request.postDataJSON()).toMatchObject({ email })
     expect(new URL(request.url()).searchParams.get('redirect_to')).toBe(new URL('/?auth=' + callback, page.url()).href)
     await expect(page.getByRole('status')).toHaveText(notice)
+    if (path === 'signup') {
+      expect(request.postDataJSON()).toMatchObject({ password })
+      await expect(passwordField).toHaveAttribute('type', 'password')
+      await expect(passwordField).toHaveValue('')
+    }
     await page.getByRole('button', { name: 'กลับไปเข้าสู่ระบบ', exact: true }).click()
   }
   await page.goBack()

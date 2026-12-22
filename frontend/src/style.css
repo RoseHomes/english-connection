@@ -68,6 +68,11 @@ svg { flex:none; }
 .account-form { display:grid; gap:var(--group-gap); justify-items:start; width:min(100%,26rem); }
 .account-form label { display:grid; gap:5px; font-weight:650; width:100%; line-height:var(--control-line); }
 .account-form input { width:100%; min-height:var(--control-height); border:1px solid var(--strong-line); border-radius:var(--control-radius); padding:8px 12px; background:var(--raised); }
+.password-field { display:grid; gap:5px; width:100%; }
+.password-control { position:relative; }
+.password-control input { padding-inline-end:calc(var(--control-height) + 8px); }
+.password-control input::-ms-reveal { display:none; }
+.password-control .icon-button { position:absolute; inset-block-start:50%; inset-inline-end:0; translate:0 -50%; }
 .auth-form > .primary { width:100%; margin-top:4px; }
 .auth-actions { border-top:1px solid var(--line); padding-top:var(--group-gap); column-gap:var(--control-gap); }
 .auth-actions .ghost { padding-inline:8px; }
