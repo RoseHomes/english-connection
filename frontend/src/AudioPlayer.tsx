@@ -1,5 +1,5 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
-import { Headphones, Play, RotateCcw } from 'lucide-react'
+import { Play, RotateCcw } from 'lucide-react'
 import { useLearning, type PlaybackSpeed } from './learner'
 import { Picker, PlaybackSpeedControl } from './ui'
 
@@ -21,21 +21,17 @@ type AudioSequence = {
   onSpeedChange: (speed: PlaybackSpeed) => void
 }
 
-export function AudioState({ state, url, onReady, onDuration, label = 'เสียงอ้างอิง', cues = [], preload = 'metadata', sequence }: {
-  state?: string | null; url?: string; onReady?: (ready: boolean) => void; onDuration?: (seconds: number) => void;
+export function AudioState({ url, onReady, label = 'เสียงอ้างอิง', cues = [], preload = 'metadata', sequence }: {
+  url?: string; onReady?: (ready: boolean) => void;
   label?: string; cues?: SentenceCue[]; preload?: 'none' | 'metadata'; sequence?: AudioSequence;
 }) {
-  if (url) return <AudioPlayer key={sequence ? 'sequence' : url} url={url} onReady={onReady} onDuration={onDuration}
-    label={label} cues={cues} preload={preload} sequence={sequence} />
-  if (!state) return null
-  return <span className="media-state"><Headphones size={15} aria-hidden="true" />
-    {state === 'pending' ? 'เสียงอยู่ระหว่างจัดเตรียม' : 'ยังเล่นเสียงไม่ได้'}
-  </span>
+  return url ? <AudioPlayer key={sequence ? 'sequence' : url} url={url} onReady={onReady}
+    label={label} cues={cues} preload={preload} sequence={sequence} /> : null
 }
 
-function AudioPlayer({ url, label, cues, preload, onReady, onDuration, sequence }: {
+function AudioPlayer({ url, label, cues, preload, onReady, sequence }: {
   url: string; label: string; cues: SentenceCue[]; preload: 'none' | 'metadata';
-  onReady?: (ready: boolean) => void; onDuration?: (seconds: number) => void; sequence?: AudioSequence;
+  onReady?: (ready: boolean) => void; sequence?: AudioSequence;
 }) {
   const audio = useRef<HTMLAudioElement>(null)
   const range = useRef<SentenceCue | null>(null)
@@ -128,8 +124,6 @@ function AudioPlayer({ url, label, cues, preload, onReady, onDuration, sequence 
       }}
       onLoadedMetadata={event => {
         event.currentTarget.playbackRate = Number(rate)
-        const duration = event.currentTarget.duration
-        if (Number.isFinite(duration)) onDuration?.(duration)
         onReady?.(true)
       }}
       onError={() => {

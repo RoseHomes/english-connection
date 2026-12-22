@@ -79,9 +79,11 @@ export function Reader({ reading, chapter, allowed = true, questions = true, glo
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
     <Translation text={reading.th} allowed={allowed} />
-    <AudioState state={reading.media_state} url={reading.audio_url} cues={cues} />
+    <AudioState url={reading.audio_url} cues={cues} />
     {shadowing && <details className="shadowing"><summary>ฝึกพูดตามบทอ่าน</summary>
-      <p className="muted">เลือกหนึ่งประโยคจากบทอ่าน ฟังต้นแบบ แล้วบันทึกประโยคเดียวกันเพื่อฟังเทียบ</p>
+      <p className="muted">{reading.audio_url
+        ? 'เลือกหนึ่งประโยคจากบทอ่าน ฟังต้นแบบ แล้วบันทึกประโยคเดียวกันเพื่อฟังเทียบ'
+        : 'เลือกหนึ่งประโยคจากบทอ่าน แล้วบันทึกเสียงของคุณเพื่อฟังอีกครั้ง'}</p>
       <SpeakingPractice />
     </details>}
     {questions && reading.questions.length > 0 && <section className="reading-check">
@@ -179,7 +181,7 @@ export function DialoguePlayer({ dialogue, interaction }: {
   }
 
   return <>
-    <div className="dialogue-head"><h3>{dialogue.title_th}</h3>
+    <div className="dialogue-head">{dialogue.title_th && <h3>{dialogue.title_th}</h3>}
       <Picker label="บทบาทของคุณ" value={role ? String(speakers.indexOf(role)) : 'all'}
         onChange={value => { setRole(speakers[Number(value)] ?? ''); select(0) }}
         options={[{ value: 'all', label: 'อ่านทุกบทบาท' }, ...speakers.map((speaker, i) => ({ value: String(i), label: speaker }))]} />
@@ -211,7 +213,7 @@ export function DialoguePlayer({ dialogue, interaction }: {
         </div>
       </div>
       {ownTurn && <p role="status">ถึงบทของคุณ ลองตอบก่อนเปิดประโยคตัวอย่าง</p>}
-      <AudioState state={turn.media_state} url={turn.audio_url} label={ownTurn ? 'เสียงอ้างอิง' : turn.speaker + ' · ' + (active + 1)}
+      <AudioState url={turn.audio_url} label={ownTurn ? 'เสียงอ้างอิง' : turn.speaker + ' · ' + (active + 1)}
         sequence={{ controls: audio, speed: speed ?? prefs.audioSpeed, onSpeedChange: setSpeed,
           onPlay: () => { stopSequence(); setRunning(true) }, onPause: stopSequence, onEnded: finishSentence }} />
       {ownTurn && <SpeakingPractice key={active} text={turn.en} rehearsal />}

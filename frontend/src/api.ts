@@ -5,7 +5,6 @@ export type ChapterCard = {
   volume: number
   title_th: string
   title_en: string
-  status: string
   lesson_count?: number
 }
 
@@ -18,7 +17,7 @@ export type Chapter = Omit<ChapterCard, 'sequence'> & {
   checkpoints: Resource[]
 }
 
-export type Media = { media_state?: string | null; audio_url?: string; audio_cues_url?: string }
+export type Media = { audio_url?: string; audio_cues_url?: string }
 export type TextPair = Media & { en: string; th: string; title_th?: string }
 export type Exercise = Media & {
   id: string

@@ -1,5 +1,31 @@
 ﻿import { expect, test } from '@playwright/test'
 
+test('chapter and lesson keep learning navigation without editorial or optional media notices', async ({ page }) => {
+  const chapter = 'ec-v01-u02'
+  const prefix = '/api/v1/chapters/' + chapter
+  await page.route('**/api/v1/account/config', route => route.fulfill({ json: null }))
+  await page.route('**/api/v1/catalog', route => route.fulfill({ json: [] }))
+  await page.route('**' + prefix, route => route.fulfill({ json: {
+    id: chapter, volume: 1, level_target: 'A1', title_th: 'เสียงภาษาอังกฤษ', title_en: 'English sounds',
+    version: '1'.repeat(64), status: 'editorial_draft', objectives_th: [], checkpoints: [],
+    prerequisites: [{ id: 'unpublished-prerequisite', available: false }],
+    lessons: [{ id: 'lesson', title_th: 'ตัวอย่างประโยค', objective_th: '', estimated_minutes: 5,
+      size: 2, sections: [{ type: 'example_card', start: 0 }] }],
+  } }))
+  await page.route('**' + prefix + '/lesson/lesson/steps/0?version=*', route => route.fulfill({ json: {
+    type: 'example_card', index: 0, total: 2, data: { en: 'This is an example.', th: '', media_state: 'pending' },
+  } }))
+  await page.goto('/#/curriculum/' + chapter)
+  await expect(page.getByText('1 บทเรียน', { exact: true })).toBeVisible()
+  await expect(page.getByText(/ฉบับรอตรวจทาน|unpublished-prerequisite/)).toHaveCount(0)
+  await expect(page.locator('.chapter-side')).toHaveCount(0)
+  await page.getByRole('link', { name: 'เริ่มบทเรียน' }).click()
+  await expect(page.getByText('This is an example.')).toBeVisible()
+  await expect(page.getByRole('progressbar', { name: 'ขั้นที่ 1 / 2' })).toBeVisible()
+  await expect(page.locator('.study-panel .media-state, .study-panel .audio-player')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /ถัดไป/ })).toBeVisible()
+})
+
 test('opens and refreshes a direct chapter URL', async ({ page }) => {
   const response = await page.goto('/curriculum/ec-v01-u01')
   expect(response?.ok()).toBeTruthy()
@@ -71,7 +97,7 @@ test('mobile checkpoint, server feedback and listening availability', async ({ p
     await expect(page.getByRole('button', { name: 'ตรวจคำตอบ', exact: true })).toBeDisabled()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   } else {
-    await expect(page.getByRole('status')).toHaveText('แบบฝึกหัดนี้รอเสียงที่ผ่านการตรวจสอบ')
+    await expect(page.getByRole('status')).toHaveText('ไม่มีเสียงสำหรับแบบฝึกหัดนี้')
     await expect(page.getByRole('button', { name: 'ตรวจคำตอบ', exact: true })).toHaveCount(0)
   }
   await expect(page.getByRole('link', { name: /ถัดไป/ })).toBeVisible()

@@ -261,6 +261,7 @@ svg { flex:none; }
 .chapter-hero .muted { color:var(--hero-muted); }
 .chapter-hero .button { margin-top:14px; }
 .chapter-layout { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(228px,1fr); align-items:start; gap:15px; }
+.chapter-layout > :only-child { grid-column:1 / -1; }
 .objectives { padding-inline-start:21px; margin:8px 0 0; }
 .objectives li + li { margin-top:6px; }
 .curriculum-list,.simple-list,.saved-list { list-style:none; padding:0; margin:0; }
@@ -292,7 +293,6 @@ svg { flex:none; }
 .vocabulary-query .search-field { flex:1 1 10rem; }
 .vocabulary-query .picker { flex:0 1 9rem; }
 .filter-count { display:inline-flex; align-items:center; min-height:var(--control-height); font-size:.86rem; line-height:var(--control-line); color:var(--muted); font-variant-numeric:var(--number-style); }
-.activity-filters .inline-actions:empty { display:none; }
 .picker { min-width:0; display:grid; gap:4px; }
 .field-label { color:var(--muted); font-size:.75rem; font-weight:700; line-height:var(--control-line); }
 .select-trigger { width:100%; min-width:0; justify-content:space-between; text-align:left; font-weight:600; }
@@ -451,7 +451,6 @@ button.glossary-word:hover:not(:disabled) { background:var(--tint); color:var(--
   .dialogue-toolbar { gap:var(--control-gap); }
   .dialogue-toolbar button { padding-inline:8px; }
 }
-.availability .activity-heading { margin-bottom:var(--control-gap); }
 .category-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px; display:flex; align-items:center; gap:10px; min-width:0; color:var(--ink); text-decoration:none; }
 .category-card:hover { border-color:var(--primary); color:var(--primary); }
 .category-card > svg { color:var(--primary); }

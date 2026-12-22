@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Square } from 'lucide-react'
-import type { Media } from './api'
 import { AudioState, pauseAudio } from './AudioPlayer'
 
 type Phase = 'idle' | 'request' | 'recording' | 'saving'
 type Clip = { url: string; seconds: number }
 
-export function Recorder() {
+function Recorder() {
   const recording = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const urlRef = useRef('')
@@ -105,9 +104,7 @@ export function Recorder() {
       {phase === 'recording' ? <button className="primary" onClick={stop}><Square size={16} />หยุดบันทึก</button>
         : <button className="primary" disabled={phase !== 'idle'} onClick={start}><Mic size={17} />{phase === 'request' ? 'กำลังขอสิทธิ์…' : phase === 'saving' ? 'กำลังเตรียมเสียง…' : 'เริ่มบันทึก'}</button>}
       {phase === 'recording' && <span className="media-state" role="status">กำลังบันทึกเสียง</span>}
-    </div> : <p role="status">{window.isSecureContext
-      ? 'เบราว์เซอร์นี้ไม่รองรับการอัดเสียง ลองอ่านออกเสียงด้วยตนเอง'
-      : 'เปิดหน้านี้ผ่าน HTTPS หรือ localhost เพื่อใช้ไมโครโฟน'}</p>}
+    </div> : <p role="status">บันทึกเสียงในหน้านี้ไม่ได้ คุณยังฝึกอ่านออกเสียงได้</p>}
     {clip && phase === 'idle' && <>
       <AudioState url={clip.url} label="ฟังเสียงที่บันทึก" />
       <div className="inline-actions playback"><span>เวลาที่บันทึกประมาณ {clip.seconds.toFixed(1)} วินาที</span>
@@ -118,18 +115,18 @@ export function Recorder() {
   </section>
 }
 
-export function SpeakingPractice({ text, media, hint, rehearsal = false }: {
-  text?: string; media?: Media; hint?: string; rehearsal?: boolean;
+export function SpeakingPractice({ text, audioUrl, hint, rehearsal = false }: {
+  text?: string; audioUrl?: string; hint?: string; rehearsal?: boolean;
 }) {
-  const [duration, setDuration] = useState<number>()
   return <div className="speaking-practice">
     {text && <details open={!rehearsal}><summary>{rehearsal ? 'ดูประโยคตัวอย่าง' : 'ข้อความสำหรับฝึก'}</summary>
       <p className="english" lang="en">{text}</p>
       {hint && <p>{hint}</p>}
     </details>}
-    {media && <AudioState state={media.media_state} url={media.audio_url} onDuration={setDuration} />}
-    {media?.audio_url && <p className="muted">ฟังต้นแบบ พูดตามจังหวะ แล้วบันทึกอีกครั้งเพื่อฟังเทียบ
-      {duration !== undefined && ' · ต้นแบบ ' + duration.toFixed(1) + ' วินาทีที่ 1×'}</p>}
+    {audioUrl && <>
+      <AudioState url={audioUrl} />
+      <p className="muted">ฟังต้นแบบ พูดตามจังหวะ แล้วบันทึกอีกครั้งเพื่อฟังเทียบ</p>
+    </>}
     <Recorder />
   </div>
 }

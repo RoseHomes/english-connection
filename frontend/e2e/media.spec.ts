@@ -19,6 +19,48 @@ function wav(seconds: number) {
   return bytes
 }
 
+test('listening shows audio availability only inside the exercise', async ({ page }) => {
+  const chapter = 'ec-v01-u02'
+  const version = '1'.repeat(64)
+  await page.route('**/api/v1/account/config', route => route.fulfill({ json: null }))
+  await page.route('**/api/v1/catalog', route => route.fulfill({ json: [
+    { id: chapter, sequence: 2, title_th: 'เสียงภาษาอังกฤษ', title_en: 'English sounds', volume: 1, level_target: 'A1' },
+  ] }))
+  let statusRequests = 0
+  await page.route('**/api/v1/media-status', route => {
+    statusRequests++
+    return route.fulfill({ json: { pending: 1, ready: 1 } })
+  })
+  await page.route('**/api/v1/chapters/' + chapter + '/library/listening', route => route.fulfill({ json: {
+    version, items: [
+      { type: 'listen_spelling', id: 'pending', status: 'audio_unavailable' },
+      { type: 'sentence_dictation', id: 'ready', status: 'ready' },
+    ],
+  } }))
+  await page.route('**/api/v1/chapters/' + chapter + '/activities/pending?version=*', route => route.fulfill({ json: {
+    id: 'pending', type: 'listen_spelling', status: 'audio_unavailable', prompt: 'ฟังและสะกดคำ',
+  } }))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/listening/' + chapter)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('status')).toHaveText('2 ข้อ')
+  await expect(main.getByRole('link', { name: 'เริ่มชุดฝึก' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'ทำแบบประเมินการฟัง' })).toBeVisible()
+  await expect(main.getByText(/สถานะเสียงในหลักสูตร|รอเสียง|พร้อมฝึก|ดูสถานะแบบฝึก/)).toHaveCount(0)
+  await expect(main.getByRole('link', { name: /อ่านบทอ่านแทน|ฝึกอ่านบทสนทนา/ })).toHaveCount(0)
+  expect(statusRequests).toBe(0)
+  for (const theme of ['light', 'dark']) {
+    if (theme === 'dark') await page.getByRole('button', { name: 'โหมดมืด', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  await main.getByRole('link', { name: /ฟังและสะกดคำ/ }).click()
+  await expect(main.getByRole('status')).toHaveText('ไม่มีเสียงสำหรับแบบฝึกหัดนี้')
+  await expect(main.getByText('ข้อ 1 / 1')).toBeVisible()
+  await expect(main.getByRole('button', { name: 'ดูสรุป' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'อ่านเนื้อหาของบทนี้' })).toHaveCount(0)
+})
+
 test('approved audio UI with an isolated cue fixture and no transcript', async ({ page }) => {
   const chapter = 'ec-v01-u02'
   const version = '1'.repeat(64)

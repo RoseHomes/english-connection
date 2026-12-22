@@ -157,6 +157,9 @@ function Curriculum() {
 function ChapterView({ chapter }: { chapter: Chapter }) {
   const { activity, resume } = useLearning()
   const { value } = useCatalog()
+  const prerequisites = chapter.prerequisites.filter(item => item.available)
+  const skillPages = (['vocabulary', 'grammar', 'reading', 'dialogues'] as const)
+    .filter((_, i) => chapter.lessons.some(lesson => lesson.sections.some(section => section.type === ['vocabulary_card', 'explanation', 'reading_card', 'dialogue_card'][i])))
   const canResume = resume?.chapter === chapter.id && resume.version === chapter.version
   const first = chapter.lessons.find(item => item.size > 0)
   const action = canResume ? studyLink(resume) : first ? studyLink({ chapter: chapter.id, kind: 'lesson', id: first.id, index: 0 }) : ''
@@ -166,7 +169,7 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
       <div className="resource-header"><span className="meta-pill">เล่ม {chapter.volume} · {chapter.level_target}</span>
         <SaveButton item={{ href: CHAPTER_PATH + chapter.id, title: chapter.title_th, detail: chapter.title_en }} /></div>
       <h1>{chapter.title_th}</h1><p className="chapter-subtitle" lang="en">{chapter.title_en}</p>
-      <p className="muted">{chapter.lessons.length} บทเรียน{chapter.status === 'editorial_draft' && ' · ฉบับรอตรวจทาน'}</p>
+      <p className="muted">{chapter.lessons.length} บทเรียน</p>
       {action && <a className="button primary" href={action}>{canResume ? 'เรียนต่อจากขั้นเดิม' : 'เริ่มบทเรียน'} <ArrowRight size={17} /></a>}
     </section>
     <div className="chapter-layout">
@@ -180,17 +183,17 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
           </a></li>
         })}</ol> : <Empty title="ยังไม่มีบทเรียน" />}
       </section>
-      <div className="chapter-side">
+      {(chapter.objectives_th.length > 0 || prerequisites.length > 0 || skillPages.length > 0) && <div className="chapter-side">
         {chapter.objectives_th.length > 0 && <section className="resource-panel"><h2>สิ่งที่จะได้ฝึก</h2><ul className="objectives">
           {chapter.objectives_th.map((item, index) => <li key={index}>{item}</li>)}</ul></section>}
-        {chapter.prerequisites.length > 0 && <section className="resource-panel"><h2>บทที่แนะนำก่อนเรียน</h2><ul className="simple-list">
-          {chapter.prerequisites.map(item => <li key={item.id}>{item.available
-            ? <a href={CHAPTER_PATH + item.id}>{value?.find(row => row.id === item.id)?.title_th ?? item.id}<ChevronRight size={16} /></a>
-            : <span>{item.id} (ยังไม่พร้อม)</span>}</li>)}</ul></section>}
-        <section className="resource-panel"><h2>ฝึกตามทักษะ</h2><ul className="simple-list">{(['vocabulary', 'grammar', 'reading', 'dialogues'] as const)
-          .filter((_, i) => chapter.lessons.some(lesson => lesson.sections.some(section => section.type === ['vocabulary_card', 'explanation', 'reading_card', 'dialogue_card'][i])))
-          .map(page => <li key={page}><a href={libraryLink(page, chapter.id)}>{libraryNames[page][0]}<ChevronRight size={16} /></a></li>)}</ul></section>
-      </div>
+        {prerequisites.length > 0 && <section className="resource-panel"><h2>บทที่แนะนำก่อนเรียน</h2><ul className="simple-list">
+          {prerequisites.map((item, index) => <li key={item.id}>
+            <a href={CHAPTER_PATH + item.id}>{value?.find(row => row.id === item.id)?.title_th ?? 'บทที่แนะนำ ' + (index + 1)}<ChevronRight size={16} /></a>
+          </li>)}</ul></section>}
+        {skillPages.length > 0 && <section className="resource-panel"><h2>ฝึกตามทักษะ</h2><ul className="simple-list">
+          {skillPages.map(page => <li key={page}><a href={libraryLink(page, chapter.id)}>{libraryNames[page][0]}<ChevronRight size={16} /></a></li>)}
+        </ul></section>}
+      </div>}
     </div>
     {!!chapter.checkpoints.length && <section className="resource-panel chapter-list"><div className="collection-heading"><h2>แบบประเมินประจำบท</h2></div>
       <ul className="simple-list">{chapter.checkpoints.map(item => <li key={item.id}><a href={studyLink({ chapter: chapter.id, kind: 'checkpoint', id: item.id, index: 0 })}>

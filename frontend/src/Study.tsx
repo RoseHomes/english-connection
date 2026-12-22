@@ -29,12 +29,12 @@ function Content({ step, chapter, version, endpoint, href, attemptKey, assessmen
           <SaveButton item={{ href: libraryLink('vocabulary', chapter, step.data.id), title: step.data.en, detail: 'คำศัพท์ · ' + step.data.pos }} />
         </div>
         <div className="vocab-feature"><Pair {...step.data} /></div>
-        <AudioState state={step.data.media_state} url={step.data.audio_url} label="เสียงคำศัพท์" />
+        <AudioState url={step.data.audio_url} label="เสียงคำศัพท์" />
         <div className="example"><span className="field-label">ตัวอย่างการใช้</span><Pair en={step.data.example_en} th={step.data.example_th} />
-          <AudioState state={step.data.example_audio?.media_state} url={step.data.example_audio?.audio_url} label="เสียงประโยคตัวอย่าง" /></div>
+          <AudioState url={step.data.example_audio?.audio_url} label="เสียงประโยคตัวอย่าง" /></div>
       </>
     case 'example_card':
-      return <><div className="example"><Pair {...step.data} /></div><AudioState state={step.data.media_state} url={step.data.audio_url} /></>
+      return <><div className="example"><Pair {...step.data} /></div><AudioState url={step.data.audio_url} /></>
     case 'reading_card':
       return <Reader reading={step.data} chapter={chapter} />
     case 'dialogue_card':
@@ -43,7 +43,7 @@ function Content({ step, chapter, version, endpoint, href, attemptKey, assessmen
       return <Practice data={step.data} endpoint={endpoint} chapter={chapter} version={version} href={href} attemptKey={attemptKey} assessment={assessment}
         onResult={assessment ? feedback => onAssessed({ ...feedback, prompt: step.data.prompt, index: step.index }) : undefined} />
     default:
-      return <p role="status" className="notice">เนื้อหารูปแบบนี้ยังเปิดใช้ไม่ได้</p>
+      return <p role="status" className="notice">เปิดเนื้อหาขั้นนี้ไม่ได้</p>
   }
 }
 

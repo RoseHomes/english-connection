@@ -18,7 +18,7 @@ export const libraryNames: Record<Destination, [string, string, string]> = {
   grammar: ['ไวยากรณ์และโครงสร้าง', 'Grammar', 'ค้นคำอธิบายตามหัวข้อบทเรียน เปิดตัวอย่าง และฝึกใช้โครงสร้าง'],
   reading: ['การอ่าน', 'Reading', 'อ่านเรื่องสั้น ค้นคำในอภิธานศัพท์ของบท แล้วลองตอบคำถาม'],
   dialogues: ['บทสนทนา', 'Dialogues', 'อ่านบทสนทนาตามลำดับ แล้วเลือกบทบาทเพื่อฝึกตอบ'],
-  listening: ['การฟัง', 'Listening', 'เลือกบทและดูแบบฝึกที่ต้องใช้เสียงอ้างอิง'],
+  listening: ['การฟัง', 'Listening', 'เลือกบทเรียนและรูปแบบการฝึกฟัง'],
   speaking: ['การพูด', 'Speaking', 'อ่านออกเสียงตามโจทย์และฟังคลิปของตนเอง'],
   writing: ['การเขียน', 'Writing', 'ฝึกเรียงประโยค แปล และแก้ข้อความจากบทเรียนจริง'],
   review: ['ทบทวน', 'Review', 'ทบทวนคำศัพท์และข้อที่เคยตอบผิดตามกำหนด หรือเลือกชุดฝึกประจำบท'],
@@ -87,7 +87,7 @@ function SkillContent({ destination, chapter, id }: { destination: Destination; 
     case 'reading': return <ReadingLibrary chapter={chapter.id} id={id} />
     case 'dialogues': return <DialogueLibrary chapter={chapter.id} id={id} />
     case 'writing': return <ActivityLibrary chapter={chapter.id} kind="writing" />
-    case 'listening': return <Listening chapter={chapter.id} />
+    case 'listening': return <ActivityLibrary chapter={chapter.id} kind="listening" />
     case 'speaking': return <Speaking chapter={chapter.id} />
     case 'review': return <Review chapter={chapter.id} />
     case 'assessments': return <Assessments chapter={chapter.id} />
@@ -147,9 +147,9 @@ function VocabularyEntry({ item, compact }: { item: Vocabulary; compact?: boolea
       {item.audio_url && <AudioState url={item.audio_url} label={'เสียงคำศัพท์ ' + item.en} preload="none" />}
       <div className="small-example"><p className="english" lang="en">{item.example_en}</p></div></> : <>
       <div className="vocab-feature"><Pair {...item} /></div>
-      <AudioState state={item.media_state} url={item.audio_url} label="เสียงคำศัพท์" />
+      <AudioState url={item.audio_url} label="เสียงคำศัพท์" />
       <div className="example"><Pair en={item.example_en} th={item.example_th} />
-        <AudioState state={item.example_audio?.media_state} url={item.example_audio?.audio_url} label="เสียงประโยคตัวอย่าง" />
+        <AudioState url={item.example_audio?.audio_url} label="เสียงประโยคตัวอย่าง" />
       </div>
     </>}
   </>
@@ -206,7 +206,7 @@ function GrammarLibrary({ chapter, id }: { chapter: string; id?: string }) {
             <p className="explanation grammar-text">{item.text_th}</p>
             {item.examples.length > 0 && <div className="grammar-examples"><h3>ตัวอย่างจากบทเรียน</h3>
               {item.examples.map(example => <div className="example" key={example.id}><Pair {...example} />
-                <AudioState state={example.media_state} url={example.audio_url} />
+                <AudioState url={example.audio_url} />
               </div>)}
             </div>}
             <div className="inline-actions">
@@ -224,46 +224,31 @@ function ActivityLibrary({ chapter, kind }: { chapter: string; kind: 'writing' |
   return <Data result={result}>{({ items }) => {
     const types = [...new Set(items.map(item => item.type))]
     const filtered = type === 'all' ? items : items.filter(item => item.type === type)
-    const ready = filtered.filter(item => item.status === 'ready').length
+    const canAssess = kind === 'listening' && filtered.some(item => item.status === 'ready')
     return <>
       <div className="filter-bar activity-filters">
         <div className="filter-group">
           <Picker label="รูปแบบแบบฝึกหัด" value={type} onChange={setType}
-            options={[{ value: 'all', label: 'ทุกรูปแบบ' }, ...types.map(value => ({ value, label: exerciseNames[value] ?? value }))]} />
-          <span className="filter-count" role="status">{filtered.length} ข้อ · พร้อมฝึก {ready} ข้อ</span>
+            options={[{ value: 'all', label: 'ทุกรูปแบบ' }, ...types.map(value => ({ value, label: exerciseNames[value] ?? 'แบบฝึกหัด' }))]} />
+          <span className="filter-count" role="status">{filtered.length} ข้อ</span>
         </div>
-        <div className="inline-actions">
-          {kind === 'listening' && ready > 0 && <a className="button" href={practiceLink(chapter, 'listening-assessment' + (type === 'all' ? '' : ':' + type), 'start')}>ทำแบบประเมินการฟัง</a>}
-          {filtered.length > 0 && <a className={'button' + (ready ? ' primary' : '')} href={practiceLink(chapter, kind + (type === 'all' ? '' : ':' + type), 'start')}>
-            {ready ? 'เริ่มชุดฝึก' : 'ดูสถานะแบบฝึก'} <ArrowRight size={16} /></a>}
-        </div>
+        {filtered.length > 0 && <div className="inline-actions">
+          {canAssess && <a className="button" href={practiceLink(chapter, 'listening-assessment' + (type === 'all' ? '' : ':' + type), 'start')}>ทำแบบประเมินการฟัง</a>}
+          <a className="button primary" href={practiceLink(chapter, kind + (type === 'all' ? '' : ':' + type), 'start')}>
+            เริ่มชุดฝึก <ArrowRight size={16} /></a>
+        </div>}
       </div>
       {filtered.length === 0 ? <Empty title="ไม่มีแบบฝึกชนิดนี้ในบทที่เลือก" /> : <div className="activity-categories">
         {types.filter(value => type === 'all' || value === type).map(value => {
           const group = filtered.filter(item => item.type === value)
           return <a className="category-card" href={practiceLink(chapter, kind + ':' + value, 'start')} key={value}>
             {kind === 'listening' ? <Headphones size={21} /> : <PencilLine size={21} />}
-            <span><strong>{exerciseNames[value] ?? value}</strong><small>{group.length} ข้อ{group.every(item => item.status !== 'ready') ? ' · รอเสียง' : ''}</small></span><ArrowRight size={16} />
+            <span><strong>{exerciseNames[value] ?? 'แบบฝึกหัด'}</strong><small>{group.length} ข้อ</small></span><ArrowRight size={16} />
           </a>
         })}
       </div>}
     </>
   }}</Data>
-}
-
-function Listening({ chapter }: { chapter: string }) {
-  const stats = useRequest<Record<string, number>>('/media-status')
-  return <>
-    <section className="resource-panel availability"><div className="activity-heading"><span className="feature-icon"><Headphones size={22} /></span><h2>สถานะเสียงในหลักสูตร</h2></div>
-      <Data result={stats}>{data => <>
-        <p>{(data.pending ?? 0).toLocaleString()} รายการอยู่ระหว่างเตรียม · {(data.ready ?? 0).toLocaleString()} รายการพร้อมฟัง</p>
-        <p className="muted">{data.ready ? 'เลือกแบบฝึกที่มีไฟล์อ้างอิงพร้อมเล่น' : 'แบบฝึกที่ต้องใช้เสียงยังรอไฟล์เสียงที่ผ่านการตรวจ'}</p>
-      </>}</Data>
-      <div className="inline-actions"><a className="button ghost" href={libraryLink('reading', chapter)}>อ่านบทอ่านแทน</a>
-        <a className="button ghost" href={libraryLink('dialogues', chapter)}>ฝึกอ่านบทสนทนา</a></div>
-    </section>
-    <ActivityLibrary chapter={chapter} kind="listening" />
-  </>
 }
 
 function Speaking({ chapter }: { chapter: string }) {
@@ -283,7 +268,7 @@ function Speaking({ chapter }: { chapter: string }) {
       ]} />
     </div>}
     {(!vocabulary.error && !vocabulary.value) ? <Loading /> : <SpeakingPractice key={(word?.id ?? '') + mode}
-      text={mode === 'word' ? word?.en : word?.example_en} media={mode === 'word' ? word : word?.example_audio} />}
+      text={mode === 'word' ? word?.en : word?.example_en} audioUrl={mode === 'word' ? word?.audio_url : word?.example_audio?.audio_url} />}
     {!!vocabulary.error && <RequestError error={vocabulary.error} retry={vocabulary.retry} />}
     <div className="inline-actions section-actions">
       <Data result={result}>{({ items }) => items.length > 0 && <a className="button" href={practiceLink(chapter, 'speaking', 'start')}>เปิดโจทย์ฝึกพูดในบท</a>}</Data>
@@ -303,7 +288,7 @@ function Review({ chapter }: { chapter: string }) {
       <p className="muted">วันในแผนคือระยะทบทวนที่แนะนำ คุณเปิดฝึกชุดใดก็ได้</p>
       <Data result={result}>{({ items }) => items.length ? <ol className="simple-list">{items.map(item => <li key={item.id}>
         <a href={practiceLink(chapter, 'review', item.id)}><span><strong>ชุดวันที่ {item.day}</strong><small>{item.exercise_ids.length} ข้อ · {item.note_th}</small></span><ArrowRight size={18} /></a>
-      </li>)}</ol> : <Empty title="ยังโหลดชุดทบทวนของบทฉบับนี้ไม่ได้" />}</Data>
+      </li>)}</ol> : <Empty title="ยังไม่มีชุดทบทวนสำหรับบทนี้" />}</Data>
     </section>
     <section className="resource-panel"><h2>ข้อที่ควรลองอีกครั้ง</h2><p className="muted">ข้อที่คำตอบล่าสุดยังไม่ถูกต้อง</p>
       {missed.length ? <ul className="simple-list">{missed.map(item => <li key={item.key}><a href={item.href}>
@@ -314,13 +299,13 @@ function Review({ chapter }: { chapter: string }) {
 }
 
 function Assessments({ chapter }: { chapter: string }) {
-  const result = useLibrary<{ id: string; title_th?: string; size: number; ready: number; formative_only?: boolean }>(chapter, 'assessments')
+  const result = useLibrary<{ id: string; title_th?: string; size: number; formative_only?: boolean }>(chapter, 'assessments')
   return <Data result={result}>{({ items }) => <section className="resource-panel">
     <h2>แบบประเมินประจำบท</h2>
     <p className="muted">แบบประเมินใช้เพื่อทบทวนเนื้อหาประจำบท ผลขึ้นกับข้อที่คุณส่งคำตอบ</p>
     {items.length > 0 ? <ol className="simple-list">{items.map(item => <li key={item.id}>
       <a href={studyLink({ chapter, kind: 'checkpoint', id: item.id, index: 0 })}>
-        <span><strong>{item.title_th ?? 'แบบทบทวนประจำบท'}</strong><small>พร้อมตอบ {item.ready} / {item.size} ข้อ · {item.formative_only === true ? 'แบบประเมินระหว่างเรียน' : 'ทบทวนภาพรวมของบท'}</small></span><ArrowRight size={17} /></a>
+        <span><strong>{item.title_th ?? 'แบบทบทวนประจำบท'}</strong><small>{item.size} ข้อ · {item.formative_only === true ? 'แบบประเมินระหว่างเรียน' : 'ทบทวนภาพรวมของบท'}</small></span><ArrowRight size={17} /></a>
     </li>)}</ol> : <Empty title="ยังไม่มีแบบประเมินสำหรับบทนี้" />}
   </section>}</Data>
 }
@@ -373,7 +358,7 @@ function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = []
     const answered = sequence.flatMap(item => feedbacks[item] ? [feedbacks[item]] : [])
     return <section className="study-panel recap"><CheckCircle2 size={32} /><h2 ref={heading} tabIndex={-1}>สรุปชุดฝึก</h2>
       <p>ส่งคำตอบ {answered.length} จาก {sequence.length} ข้อที่เปิด · ตอบถูกหรือใช้คำตอบที่ยอมรับ {answered.filter(item => item.result === 'correct' || item.result === 'matches_reference').length} ข้อ</p>
-      <p>ประเมินด้วยตนเอง {answered.filter(item => item.result === 'self_review').length} ข้อ · ข้ามหรือยังไม่พร้อม {sequence.length - answered.length} ข้อ</p>
+      <p>ประเมินด้วยตนเอง {answered.filter(item => item.result === 'self_review').length} ข้อ · ยังไม่ได้ตอบ {sequence.length - answered.length} ข้อ</p>
       {assessment && answered.length > 0 && <ol className="reading-questions">
         {sequence.map((item, i) => feedbacks[item] && <li key={item}>
           <strong>ข้อ {i + 1} · {results[feedbacks[item].result]}</strong>

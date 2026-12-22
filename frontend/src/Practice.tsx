@@ -1,20 +1,14 @@
 ﻿import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { CheckCircle2, CircleHelp, Headphones, RotateCcw } from 'lucide-react'
+import { CheckCircle2, CircleHelp, RotateCcw } from 'lucide-react'
 import { ApiError, request, type Exercise, type Feedback } from './api'
 import { useLearning } from './learner'
 import { Reader } from './LearningContent'
 import { AudioState } from './AudioPlayer'
 import { SpeakingPractice } from './SpeakingPractice'
-import { libraryLink } from './routes'
 
 export const results = {
   correct: 'ถูกต้อง', incorrect: 'ลองเทียบกับคำตอบด้านล่าง',
   matches_reference: 'คำตอบที่ยอมรับ', self_review: 'เปรียบเทียบคำตอบด้วยตนเอง',
-}
-const unavailable = {
-  audio_unavailable: 'แบบฝึกหัดนี้รอเสียงที่ผ่านการตรวจสอบ',
-  speaking_unavailable: 'ยังไม่เปิดตรวจการพูด',
-  unsupported: 'แบบฝึกหัดชนิดนี้ยังเปิดใช้ไม่ได้',
 }
 export const exerciseNames: Record<string, string> = {
   choice: 'เลือกคำตอบ', code_dictation: 'ฟังและพิมพ์รหัส', dialogue_response: 'ตอบคู่สนทนา',
@@ -94,15 +88,13 @@ export function Practice({ data, endpoint, chapter, version, href, attemptKey, a
       <summary>บทอ่านประกอบ</summary>
       <Reader reading={{ ...data.reading, questions: [] }} chapter={chapter} allowed={false} questions={false} glossary={false} />
     </details>}
-    <p className="activity-label">{exerciseNames[data.type] ?? data.type}</p>
+    <p className="activity-label">{exerciseNames[data.type] ?? 'แบบฝึกหัด'}</p>
     <p id={promptId} className={blank ? 'sr-only' : 'prompt'}>{data.prompt}</p>
-    {data.status === 'ready' && data.audio_url && <AudioState state={data.media_state} url={data.audio_url} onReady={setAudioReady} />}
+    {data.status === 'ready' && data.audio_url && <AudioState url={data.audio_url} onReady={setAudioReady} />}
     {data.status === 'speaking_practice' ? <SpeakingPractice text={data.speaking_example} hint={data.speaking_hint}
-      media={data.audio_url ? data : undefined} rehearsal /> : data.status !== 'ready' ? <>
-      <p role="status" className="notice"><Headphones size={18} aria-hidden="true" />{unavailable[data.status]}</p>
-      {data.status === 'audio_unavailable' &&
-        <a className="button" href={libraryLink('reading', chapter)}>อ่านเนื้อหาของบทนี้</a>}
-    </> : <form ref={form} onSubmit={submit}>
+      audioUrl={data.audio_url} rehearsal /> : data.status !== 'ready' ?
+      <p role="status" className="notice">{data.status === 'audio_unavailable'
+        ? 'ไม่มีเสียงสำหรับแบบฝึกหัดนี้' : 'ทำแบบฝึกหัดข้อนี้ไม่ได้'}</p> : <form ref={form} onSubmit={submit}>
       {data.options?.length ? <fieldset aria-labelledby={promptId} disabled={busy || !!feedback}>
         <legend className="sr-only">เลือกคำตอบ</legend>
         <div className="choices">{data.options.map((option, index) => <label className="choice" key={option}>
