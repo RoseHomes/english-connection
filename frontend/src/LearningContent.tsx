@@ -1,10 +1,11 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, Pause, Play, Square } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import type { Dialogue, Library, Reading, TextPair, Vocabulary } from './api'
 import { libraryLink } from './routes'
 import { useRequest } from './shared'
-import { AudioState, type SentenceCue } from './AudioPlayer'
+import { AudioState, type AudioControls, type SentenceCue } from './AudioPlayer'
+import { useLearning, type PlaybackSpeed } from './learner'
 import { SpeakingPractice } from './SpeakingPractice'
 import { Picker, SearchField, Translation } from './ui'
 
@@ -90,35 +91,125 @@ export function Reader({ reading, chapter, allowed = true, questions = true, glo
 }
 
 export function DialoguePlayer({ dialogue }: { dialogue: Omit<Dialogue, 'id'> }) {
-  const [role, setRole] = useState('all')
-  const [active, setActive] = useState(0)
+  const { prefs } = useLearning()
+  const [role, setRole] = useState('')
+  const [selection, setSelection] = useState({ index: 0, play: false })
+  const [autoPlay, setAutoPlay] = useState(true)
+  const [running, setRunning] = useState(false)
+  const [speed, setSpeed] = useState<PlaybackSpeed>()
+  const audio = useRef<AudioControls>(null)
+  const delay = useRef<number | undefined>(undefined)
+  const activeMessage = useRef<HTMLLIElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  const previousIndex = useRef(0)
   const speakers = [...new Set(dialogue.turns.map(turn => turn.speaker))]
-  const listId = useId()
+  const active = selection.index
   const turn = dialogue.turns[active]
-  const ownTurn = turn && speakers.indexOf(turn.speaker).toString() === role
+  const ownTurn = turn?.speaker === role && role !== ''
+  const next = dialogue.turns[active + 1]
+
+  useLayoutEffect(() => () => window.clearTimeout(delay.current), [])
+  useLayoutEffect(() => {
+    if (selection.play) audio.current?.play()
+  }, [selection])
+  useEffect(() => {
+    if (previousIndex.current === active) return
+    previousIndex.current = active
+    const message = activeMessage.current
+    if (!message) return
+    const { top, bottom, height } = message.getBoundingClientRect()
+    const visibleTop = toolbar.current?.getBoundingClientRect().bottom ?? 0
+    const visibleBottom = window.innerHeight
+    if (top < visibleTop || (bottom > visibleBottom && height <= visibleBottom - visibleTop) || top >= visibleBottom) {
+      message.scrollIntoView({ block: 'nearest', inline: 'nearest',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    }
+  }, [active])
+
+  function stopSequence() {
+    window.clearTimeout(delay.current)
+    delay.current = undefined
+    setRunning(false)
+  }
+
+  function stopPlayback() {
+    stopSequence()
+    audio.current?.reset()
+  }
+
+  function select(index: number, play = false) {
+    stopPlayback()
+    setSelection({ index, play })
+  }
+
+  function startOrPause() {
+    if (running) {
+      stopSequence()
+      audio.current?.pause()
+    } else if (ownTurn || !turn?.audio_url) {
+      if (next) select(active + 1, next.speaker !== role && !!next.audio_url)
+    } else {
+      audio.current?.play()
+    }
+  }
+
+  function finishSentence(element: HTMLAudioElement) {
+    if (!running || delay.current !== undefined) return
+    if (!autoPlay || ownTurn || !next) {
+      stopSequence()
+      return
+    }
+    delay.current = window.setTimeout(() => {
+      delay.current = undefined
+      if (!element.ended) return
+      const play = next.speaker !== role && !!next.audio_url
+      setRunning(play)
+      setSelection({ index: active + 1, play })
+    }, 500)
+  }
+
   return <>
     <div className="dialogue-head"><h3>{dialogue.title_th}</h3>
-      <Picker label="บทบาทของคุณ" value={role} onChange={value => { setRole(value); setActive(0) }}
+      <Picker label="บทบาทของคุณ" value={role ? String(speakers.indexOf(role)) : 'all'}
+        onChange={value => { setRole(speakers[Number(value)] ?? ''); select(0) }}
         options={[{ value: 'all', label: 'อ่านทุกบทบาท' }, ...speakers.map((speaker, i) => ({ value: String(i), label: speaker }))]} />
     </div>
+    {turn && <div className="dialogue-toolbar inline-actions" ref={toolbar}>
+      <button type="button" role="switch" aria-checked={autoPlay} onClick={() => {
+        if (autoPlay && delay.current !== undefined) stopSequence()
+        setAutoPlay(!autoPlay)
+      }}><span className="dialogue-switch" aria-hidden="true" />เล่นอัตโนมัติ</button>
+      <button type="button" className="primary" onClick={startOrPause}
+        aria-disabled={!running && (ownTurn || !turn.audio_url) && !next}>
+        {running ? <><Pause size={16} />พักการเล่น</> : <><Play size={16} />
+          {ownTurn || !turn.audio_url ? 'เล่นต่อ' : 'เล่นบทสนทนา'}</>}
+      </button>
+      <button type="button" className="icon-button" aria-label="หยุดการเล่น" title="หยุดการเล่น"
+        onClick={stopPlayback}><Square size={16} /></button>
+    </div>}
     {turn && <section className="dialogue-rehearsal" aria-label="ฝึกบทสนทนาทีละประโยค">
       <div className="filter-bar">
-        <Picker label="ประโยคในบทสนทนา" value={String(active)} onChange={value => setActive(Number(value))}
+        <Picker label="ประโยคในบทสนทนา" value={String(active)} onChange={value => select(Number(value))}
           options={dialogue.turns.map((line, index) => ({ value: String(index), label: (index + 1) + '. ' + line.speaker }))} />
         <div className="inline-actions">
-          <button disabled={active === 0} onClick={() => setActive(index => index - 1)}><ArrowLeft size={16} />ประโยคก่อนหน้า</button>
-          <button disabled={active === dialogue.turns.length - 1} onClick={() => setActive(index => index + 1)}>ประโยคถัดไป<ArrowRight size={16} /></button>
+          <button type="button" aria-disabled={active === 0} onClick={() => { if (active > 0) select(active - 1) }}><ArrowLeft size={16} />ประโยคก่อนหน้า</button>
+          <button type="button" aria-disabled={!next} onClick={() => { if (next) select(active + 1) }}>ประโยคถัดไป<ArrowRight size={16} /></button>
         </div>
       </div>
-      {ownTurn ? <div key={active}><p>ถึงบทของคุณ ลองตอบก่อนเปิดประโยคตัวอย่าง</p>
-        <SpeakingPractice text={turn.en} media={turn} rehearsal /></div>
-        : <AudioState state={turn.media_state} url={turn.audio_url} label={turn.speaker + ' \u00b7 ' + (active + 1)} />}
+      {ownTurn && <p role="status">ถึงบทของคุณ ลองตอบก่อนเปิดประโยคตัวอย่าง</p>}
+      <AudioState state={turn.media_state} url={turn.audio_url} label={ownTurn ? 'เสียงอ้างอิง' : turn.speaker + ' · ' + (active + 1)}
+        sequence={{ controls: audio, speed: speed ?? prefs.audioSpeed, onSpeedChange: setSpeed,
+          onPlay: () => { stopSequence(); setRunning(true) }, onPause: stopSequence, onEnded: finishSentence }} />
+      {ownTurn && <SpeakingPractice key={active} text={turn.en} rehearsal />}
     </section>}
-    <ol className="dialogue" id={listId} key={role}>{dialogue.turns.map((line, index) => <li key={index} data-side={speakers.indexOf(line.speaker) % 2}>
+    <ol className="dialogue" key={role}>{dialogue.turns.map((line, index) => <li key={index}
+      ref={index === active ? activeMessage : undefined} aria-current={index === active ? 'step' : undefined}
+      data-side={speakers.indexOf(line.speaker) % 2}>
       <span className="speaker-mark" aria-hidden="true">{line.speaker.slice(0, 1).toUpperCase()}</span>
       <div className="bubble"><strong>{line.speaker}</strong>
-        {role === String(speakers.indexOf(line.speaker)) ? <details><summary>ดูประโยคของคุณ</summary><Pair {...line} /></details> : <Pair {...line} />}
-        {index !== active && <button className="ghost" onClick={() => setActive(index)}>เลือกประโยคที่ {index + 1}</button>}
+        {role && role === line.speaker ? <details><summary>ดูประโยคของคุณ</summary><Pair {...line} /></details> : <Pair {...line} />}
+        <button type="button" className="ghost" aria-disabled={index === active}
+          onClick={() => { if (index !== active) select(index) }}>เลือกประโยคที่ {index + 1}</button>
       </div>
     </li>)}</ol>
   </>
