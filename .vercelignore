@@ -12,6 +12,9 @@
 /backend/data/*
 !/backend/data/review-index.json
 !/backend/data/supabase-ca.crt
+!/backend/data/placement-v*.txt
+!/backend/data/placement-audio/
+!/backend/data/placement-audio/**
 
 /frontend/*
 !/frontend/index.html

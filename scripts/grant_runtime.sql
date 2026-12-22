@@ -11,4 +11,7 @@ GRANT SELECT ON english_connection.lesson, english_connection.lexical_sense,
 GRANT SELECT (chapter_id, version_id, source_id, state, storage_key) ON english_connection.media TO ec_runtime;
 GRANT SELECT, INSERT ON english_connection.learning_event TO ec_runtime;
 GRANT USAGE ON SEQUENCE english_connection.learning_event_cursor_seq TO ec_runtime;
+GRANT SELECT, INSERT ON english_connection.placement_attempt TO ec_runtime;
+GRANT UPDATE (user_id, guest_id, finished_at, items, result, chosen_chapter)
+    ON english_connection.placement_attempt TO ec_runtime;
 COMMIT;

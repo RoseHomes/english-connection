@@ -102,7 +102,7 @@ function StudyStep({ chapter, work, title, sections, objective, minutes, assesse
       <section className="study-panel recap"><CheckCircle2 size={36} />
         <h2 ref={finishedHeading} tabIndex={-1}>{assessment ? 'สรุปแบบประเมิน' : 'สรุปบทเรียน'}</h2>
         <p>เปิดเรียนแล้ว {recorded?.seen.length ?? 0} จาก {step.total} ขั้น · ส่งคำตอบ {history.length} ข้อ</p>
-        {assessment && <p>ถูกหรือตรงคำตอบอ้างอิง {history.filter(item => ['correct', 'matches_reference'].includes(item.result)).length} จาก {history.length} ข้อที่ตอบ · ประเมินด้วยตนเอง {history.filter(item => item.result === 'self_review').length} ข้อ</p>}
+        {assessment && <p>ตอบถูกหรือใช้คำตอบที่ยอมรับ {history.filter(item => ['correct', 'matches_reference'].includes(item.result)).length} จาก {history.length} ข้อที่ตอบ · ประเมินด้วยตนเอง {history.filter(item => item.result === 'self_review').length} ข้อ</p>}
         {assessment && feedback.length > 0 && <section className="assessment-feedback"><h3>ตรวจคำอธิบายของข้อที่ส่งในรอบนี้</h3>
           {feedback.map(item => <details key={item.index} className="reading-context">
             <summary>ข้อ {item.index + 1} · {results[item.result]}</summary>

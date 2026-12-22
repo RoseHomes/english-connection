@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Cloud } from 'lucide-react'
 import { authRedirect, type AccountState } from './account'
 import { useLearning } from './learner'
+import { placementLink } from './routes'
 
 type Mode = 'login' | 'register' | 'forgot' | 'resend'
 const authCopy: Record<Mode, { heading: string; description: string; action: string }> = {
@@ -142,6 +143,7 @@ export function AccountPanel({ account }: { account: AccountState }) {
         return 'เพิ่มข้อมูลจากเบราว์เซอร์ในบัญชีแล้ว'
       })}>นำเข้าความคืบหน้า</button>
     </div>}
+    <a href={placementLink()}>แบบทดสอบและประวัติการวัดระดับ</a>
     <details className="account-detail"><summary>เปลี่ยนอีเมล</summary>
       <form className="account-form" onSubmit={event => submit(event, async fields => {
         const { error } = await client.auth.updateUser({ email: String(fields.get('email')).trim() },

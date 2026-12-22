@@ -103,7 +103,7 @@ def identity_signature(raw):
         "records": {kind: sorted(row["id"] for row in raw[kind]) for kind in COLLECTIONS - {"review_sets"}},
         "activities": {e["id"]: [e.get(field) for field in
                                 ("lesson_id", "type", "availability", "prompt", "answer", "options", "grading",
-                                 "resource_id", "audio_id")] for e in raw["exercises"]},
+                                 "resource_id", "audio_id", "accepted_answers")] for e in raw["exercises"]},
         "lessons": {lesson["id"]: [lesson["sequence"], lesson["exercise_ids"], [
             (step["type"], next((v for k, v in step.items() if k.endswith("_id")), None))
             for step in lesson.get("steps", [])

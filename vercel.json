@@ -8,7 +8,7 @@
   "functions": {
     "backend/vercel.py": {
       "excludeFiles": "{frontend/node_modules/**,frontend/src/**,frontend/e2e/**,docs/**,local/**,scripts/**,tests/**,audio/**,backend/migrations/**,.venv/**,.env,.env.*}",
-      "includeFiles": "{frontend/dist/**,backend/data/review-index.json,backend/data/supabase-ca.crt}"
+      "includeFiles": "{frontend/dist/**,backend/data/review-index.json,backend/data/supabase-ca.crt,backend/data/placement-v*.txt,backend/data/placement-audio/**}"
     }
   }
 }

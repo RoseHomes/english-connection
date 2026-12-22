@@ -1,6 +1,5 @@
 """Public, read-only curriculum and ephemeral server-side answer feedback."""
 import json
-import unicodedata
 from contextlib import asynccontextmanager
 from functools import cache
 from pathlib import Path as FilePath
@@ -15,7 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend import db
 from backend.config import make_engine
-from backend.content import AUDIO_TYPES, TEXT_TYPES
+from backend.content import AUDIO_TYPES, TEXT_TYPES, normalize_reference
 from backend.learning import register_routes
 from backend.library import (
     LIBRARY_TABLES,
@@ -25,6 +24,7 @@ from backend.library import (
     reading_context,
 )
 from backend.media import audio_target, media_index, media_record, media_view
+from backend.placement_api import register_placement
 
 REVIEW_INDEX = FilePath(__file__).resolve().parent / "data" / "review-index.json"
 
@@ -151,10 +151,6 @@ class Answer(BaseModel):
     response: str = Field(min_length=1, max_length=2000)
 
 
-def normalize(text):
-    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
-
-
 def grade(payload, response):
     rule = payload["grading"]
     reference = payload["answer"]
@@ -166,8 +162,10 @@ def grade(payload, response):
         return "correct" if response == reference else "incorrect"
     if rule == "exact_case_sensitive":
         return "correct" if response.strip() == reference else "incorrect"
-    if rule == "reference_match_else_review" and normalize(response) == normalize(reference):
-        return "matches_reference"
+    if rule == "reference_match_else_review":
+        submitted = normalize_reference(response)
+        if any(submitted == normalize_reference(answer) for answer in (reference, *payload.get("accepted_answers", []))):
+            return "matches_reference"
     return "self_review"
 
 
@@ -189,6 +187,7 @@ def create_app(engine=None, *, serverless=False):
 
         load_dotenv(ROOT / ".env")
     register_routes(app, connection)
+    register_placement(app, connection)
 
     @app.get("/api/v1/catalog")
     def catalog(conn: Conn):

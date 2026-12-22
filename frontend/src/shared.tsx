@@ -1,18 +1,18 @@
 ﻿import { useEffect, useState } from 'react'
 import { ApiError, request } from './api'
 
-export function useRequest<T>(path: string) {
+export function useRequest<T>(path: string, token?: string) {
   const [retryToken, setRetryToken] = useState(0)
   const [outcome, setOutcome] = useState<{ path: string; value?: T; error?: unknown }>()
   useEffect(() => {
     if (!path) return
     const controller = new AbortController()
-    request<T>(path, { signal: controller.signal }).then(
+    request<T>(path, { signal: controller.signal, headers: token ? { Authorization: 'Bearer ' + token } : undefined }).then(
       value => { if (!controller.signal.aborted) setOutcome({ path, value }) },
       error => { if (!controller.signal.aborted) setOutcome({ path, error }) },
     )
     return () => controller.abort()
-  }, [path, retryToken])
+  }, [path, retryToken, token])
   return {
     value: outcome?.path === path ? outcome.value : undefined,
     error: outcome?.path === path ? outcome.error : undefined,

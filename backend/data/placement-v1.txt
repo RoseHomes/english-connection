@@ -1,0 +1,138 @@
+# Level skill. Each row has a curriculum lesson, optional stimulus, prompt, correct choice and three distractors.
+# @asset identifies an unchanged curriculum recording copied into the placement bundle.
+[A1 vocabulary]
+01-03-08 || My sister teaches children at a school. What is her job? | teacher | driver | cook | nurse
+01-10-02 || My mother's brother is my ___. | uncle | cousin | father | son
+01-11-10 || A: How much is the ticket? B: It's ___ dollars. | ten | blue | small | open
+01-13-01 || My bag weighs a lot. It is ___. | heavy | empty | short | quiet
+01-17-01 || I have breakfast before work, at seven in the ___. | morning | afternoon | evening | night
+01-19-01 || Look directly below the tabletop. The keys are ___ the table. | under | above | behind | beside
+02-01-01 || Every morning I ___ my teeth after breakfast. | brush | open | wear | carry
+02-04-01 || It's very cold outside. Take your ___. | coat | plate | pen | towel
+02-05-01 || Which food is a fruit? | an orange | an egg | some bread | some rice
+01-22-01 || Which word is the name of a place? | kitchen | walk | happy | slowly
+[A1 grammar]
+01-05-01 || I ___ from Thailand. | am | is | are | be
+01-06-01 || ___ your parents at home now? | Are | Is | Am | Be
+01-07-01 || Jo has ___ orange in her bag. | an | a | two | many
+01-08-01 || There are four ___ at the bus stop. | people | person | child | adult
+01-09-01 || ___ shoes here in my hand are mine. | These | This | That | It
+01-10-01 || My brother ___ a new bike. | has | have | having | haves
+01-14-03 || Sam ___ to work every day. | walks | walk | walking | is walk
+01-15-01 || We ___ eat meat. | don't | doesn't | aren't | isn't
+01-16-01 || ___ do you live? — In Chiang Mai. | Where | When | Who | Why
+01-18-01 || There ___ two cups on the table. | are | is | am | be
+[A1 reading]
+01-21-11 | Hi Pat. Meet me at the library at four. Bring your English book. — Kim | Where does Kim want to meet Pat? | At the library. | At school. | At home. | At a bookshop.
+01-21-11 | The shop is open from nine to five. It is closed on Sundays. | Which day is the shop closed? | Sunday. | Monday. | Friday. | Saturday.
+01-12-01 | My birthday is in May. My party is on Saturday. We can play games in my garden. | When is the party? | On Saturday. | On Friday. | On Sunday. | On Monday.
+01-03-08 | I'm Ella. I live in a small town. I work in a hotel. My brother works in a bank. | Where does Ella work? | In a hotel. | In a bank. | At a school. | At a station.
+01-14-08 | Ben gets up at six. He has breakfast at home. He takes the bus to work at seven. | How does Ben go to work? | By bus. | By bike. | By car. | On foot.
+01-19-01 | My phone is in my bag. The bag is next to the door. My keys are on the table. | What is on the table? | The keys. | The bag. | The phone. | A book.
+01-13-01 | I have two dogs. Pip is small and white. Max is big and black. They both like the park. | Which dog is white? | Pip. | Max. | Both dogs. | Neither dog.
+01-11-10 | Coffee: two dollars. Tea: one dollar. Water: free with food. | Which drink costs one dollar? | Tea. | Coffee. | Water. | Juice.
+01-20-01 | Please leave your shoes by the door. You can take your bag inside. | What should you leave by the door? | Your shoes. | Your bag. | Your coat. | Your hat.
+01-21-11 | Hi Mo. I have your blue pen. I can give it back to you tomorrow. — Lee | What does Lee have? | Mo's pen. | Mo's book. | Mo's bag. | Mo's phone.
+[A1 listening]
+01-11-05 | @a1-u11-audio-0145 | What is Dan's room number? | 305 | 350 | 309 | 315
+01-03-02 | Good morning. My name is Ruth. I'm your new teacher. | Who is Ruth? | The new teacher. | A new student. | A doctor. | A bus driver.
+01-17-01 | The bus leaves at half past eight. Please be here at eight. | What time does the bus leave? | 8:30 | 8:00 | 7:30 | 9:00
+01-19-01 | Your coat is on the chair. Your hat is by the window. | Where is the coat? | On the chair. | By the window. | On the bed. | By the door.
+01-12-01 | I work on Monday and Tuesday. I don't work on Wednesday. | Which day does the speaker have off? | Wednesday. | Monday. | Tuesday. | Friday.
+01-11-10 | The small bag is twelve dollars. The big bag is twenty dollars. | How much is the small bag? | Twelve dollars. | Twenty dollars. | Two dollars. | Ten dollars.
+01-14-08 | I walk to school in the morning. In the afternoon, my dad drives me home. | How does the speaker get to school? | On foot. | By car. | By bus. | By bike.
+01-13-01 | Is that your red umbrella? Mine is green and it's by the door. | What color is the speaker's umbrella? | Green. | Red. | Blue. | White.
+02-05-01 | We have apples and bananas. Can you buy some milk? | What does the speaker ask for? | Milk. | Apples. | Bananas. | Bread.
+01-20-01 | Come in and sit down. Please put your name on this paper. | What should you write? | Your name. | Your address. | The date. | A phone number.
+[A2 vocabulary]
+02-09-01 || These shoes are too small. Do you have them in a bigger ___? | size | price | bill | receipt
+02-10-09 || I'll travel there this morning and come back tonight. I'd like a ___ ticket for both journeys. | round-trip | one-way | monthly | platform
+02-18-01 || I need to see the doctor tomorrow. Can I make an ___? | appointment | argument | invitation | instruction
+02-19-01 || Please leave your room key at the front ___ when you check out. | desk | floor | gate | shelf
+03-19-01 || The screen broke on the first day. I'd like a ___ so I can get my money back. | refund | discount | receipt | delivery
+03-20-01 || The flat is fully furnished. What does that mean? | It already has furniture. | Nobody can live there. | It is far from town. | All the rooms are rented.
+03-10-01 || Everyone ran outside when they heard the ___ noise. | frightening | frightened | relaxing | relaxed
+03-17-01 || I can't come to your party, but thanks for the ___. | invitation | advice | warning | journey
+[A2 grammar]
+03-01-06 || Have you ever ___ in the sea? | swum | swam | swim | swimming
+03-02-01 || They have lived here ___ 2021. | since | for | during | until
+02-14-01 || What time ___ the film start last night? | did | does | was | has
+03-04-01 || When I got home, my sister ___ dinner. She finished cooking ten minutes later. | was making | makes | has made | is making
+03-05-01 || Entry is free. You ___ pay for a ticket. | don't have to | must | should | have to
+03-07-01 || We decided ___ home early. | to go | going | went | go
+03-13-01 || A mechanic is someone ___ repairs cars. | who | where | when | which
+03-14-01 || If it rains tomorrow, we ___ the picnic inside. | will have | had | would have had | have had
+[A2 reading]
+03-21-05 | The swimming pool is open to everyone on Saturday. Children under twelve must be with an adult. | Who needs an adult with them? | An eleven-year-old child. | A twelve-year-old child. | A fourteen-year-old child. | Everyone who visits.
+03-21-08 | The evening class usually meets upstairs. Tonight only, please go to the room next to reception. Classes next week are in the usual room. | Where should students go next week? | Upstairs. | Next to reception. | To the reception desk. | To an evening class online.
+03-22-01 | First we missed our train. While we waited for the next one, we bought sandwiches. We finally reached the beach at noon. | What happened just before they bought food? | They missed a train. | They reached the beach. | They took the next train. | They ate at the beach.
+02-19-01 | You can leave your bags at the hotel before check-in. Your room will be ready at three. Ask at the desk if you need somewhere to change clothes. | What can guests do before three? | Leave their bags at the hotel. | Collect their room key. | Check out of their room. | Make their room ready.
+02-11-01 | Keep the back door closed after six. Visitors arriving after six should ring the bell at the front door. | What should a visitor do at seven? | Ring the front doorbell. | Wait at the back door. | Leave the back door open. | Look for a bell at the back.
+03-20-01 | The town bus is cheaper than the train, but trains run every half hour. Buses run only once an hour. | Which service has more departures? | The train. | The bus. | Both are equally frequent. | Neither runs every hour.
+03-19-01 | We can exchange unworn shoes within thirty days. Bring your receipt. We offer repairs for shoes you have already worn. | What can a customer with worn shoes ask for? | A repair. | An exchange. | A full refund. | A discount on the next pair.
+02-20-01 | Aya, I can meet on Tuesday or Thursday after lunch. Thursday is better for me, but Tuesday is still possible. — Dan | What does Dan say about Thursday? | It is his preferred day. | He is free only in the morning. | It is his only free day. | He cannot meet that day.
+[A2 listening]
+02-10-10 | @a1a2-u10-audio-0133 | What must passengers do at Central Station? | Change trains. | Buy another ticket. | Wait forty minutes. | Go to platform six.
+02-18-01 | Doctor Lane is away tomorrow. Would you like to see Doctor Hill at eleven, or would you prefer to wait until Friday? | What is offered for tomorrow? | A visit with a different doctor. | A visit with Doctor Lane. | A visit in the evening. | A phone call on Friday.
+03-21-08 | The art class will start at the usual time tonight. Please go to room twelve, not room twenty, because the lights are broken there. | What has changed? | The room. | The start time. | The day. | The teacher.
+03-17-01 | I'd love to come to dinner. My bus gets in just after seven. Could you start without me if I'm late? | What does the speaker ask the others to do if needed? | Start dinner before the speaker arrives. | Take the bus with the speaker. | Cancel the dinner. | Meet the speaker at the station.
+03-19-01 | I picked up the box this morning. The cups are fine, but one plate is cracked. Can you send me another plate? | What was damaged? | One plate. | One cup. | All the plates. | The box.
+02-19-01 | Breakfast is included with the room. Lunch is extra. If you leave before seven, we can pack breakfast for you. | Which meal costs extra? | Lunch. | The packed breakfast. | Breakfast in the dining room. | Both breakfast and lunch.
+02-20-01 | Our meeting is still on Thursday. Could we move it from ten to eleven? I have a delivery first thing in the morning. | Which time does the speaker propose? | Eleven on Thursday. | Ten on Thursday. | Eleven on Tuesday. | Ten on Friday.
+03-22-01 | I forgot my wallet on the bus. The driver found it after the last stop and left it at the ticket office. | Where is the wallet now? | At the ticket office. | On the bus. | At the last bus stop. | At the speaker's home.
+[B1 vocabulary]
+04-11-01 || We had to put off the trip because the bridge was closed. What did we do? | Moved the trip to a later time. | Made the trip shorter. | Decided never to go. | Paid for the trip early.
+04-12-08 || If you think the plan is unsafe, you should ___ a concern at the meeting. | raise | lift | pick | pull
+05-07-04 || The update is on hold until we receive permission. What does “on hold” mean here? | Temporarily paused. | Already published. | Almost approved. | Permanently cancelled.
+04-13-01 || The results were roughly the same as last year. What does “roughly” mean here? | Approximately. | Unexpectedly. | Exactly. | Gradually.
+05-08-01 || The deadline is Friday. What does this mean? | Friday is the last day to finish. | Work cannot start until Friday. | The date will be chosen on Friday. | The task takes all day Friday.
+04-12-04 || Please ___ notes while I explain how the machine works. | take | hold | get | set
+[B1 grammar]
+04-01-01 || By the time we got to the hall, the film ___. | had already begun | has already begun | already begins | was already begin
+04-04-01 || If I had more free time, I ___ a second language. | would learn | will learn | had learned | am learning
+04-05-01 || The bridge ___ in 1980 and is still in use today. | was built | has been built | had built | was building
+04-07-01 || Could you tell me where ___? | the nearest bank is | is the nearest bank | does the nearest bank | the nearest bank
+04-10-01 || I ___ cycle to work, but now I take the train. | used to | am used to | use to | got used to
+04-14-01 || ___ it was raining, we continued the tour. | Although | Despite | However | Because of
+[B1 reading]
+04-17-01 | The local library has started lending tools as well as books. Members can borrow a drill or a garden spade for up to a week. The library hopes people will repair and reuse things instead of buying new equipment for a single job. | Why has the library started this service? | To help people avoid buying tools they rarely need. | To persuade people to donate more books. | To teach people to become gardeners. | To shorten the time people can borrow books.
+04-17-01 | Nia signed up for an outdoor course because she wanted to learn to read a map. On the first day it rained, so her group stayed inside and planned a route instead. The next morning they followed the route and found one of the paths was missing from their map. | What did the group do when it rained? | Planned where to walk. | Walked along the route in the rain. | Changed to a different course. | Drew a new map of the missing path.
+04-18-01 | A café set up a quiet hour each morning for customers sensitive to noise. Staff turn off the music and avoid using the coffee grinder during that hour. Customers can still order drinks made from coffee ground earlier. | Which statement best summarizes the change? | The café lowers noise while keeping drinks available. | The café stops serving coffee for an hour. | The café closes until its busiest customers arrive. | The café asks customers to grind their own coffee.
+05-07-04 | The first two rooms have been painted. Work in the third room has stopped because a pipe is leaking. The plumber will come on Wednesday. The painters can finish the room only after the wall is dry. | What determines when the painters can finish? | Whether the wall has dried after the repair. | Whether the first two rooms need another coat. | Whether the final room has any paint left. | Whether the plumber can paint on Wednesday.
+04-15-01 | The town moved its street market to the square to make room for road repairs. Sales went up, partly because the square is nearer the bus station. After the repairs, stall owners asked to stay. | Why did the stall owners likely want to stay? | They had been selling more in the square. | The road repairs had been cancelled. | The bus station had moved back to the old site. | The council had promised to lower the rent.
+04-14-01 | The student paper planned to replace its printed issue with a website. Several readers explained that they shared the printed copies in the café. The editors kept a small print run, even though most readers preferred the website. | What compromise did the editors make? | They kept printing some copies. | They closed the website on café days. | They printed more copies than before. | They moved the café online.
+[B1 listening]
+04-21-07 | @b1-u21-audio-0101 | What can people with a Monday swimming lesson do? | Move it to another day for free. | Swim on Monday at a different time. | Book a second lesson at a lower price. | Move it only after Friday.
+04-21-03 | The nine o'clock tour will still go ahead, despite the rain. We can't use the garden entrance, so please meet the guide at the side door. Anyone who bought a ticket online can show it on their phone. | What must visitors do differently? | Meet at another entrance. | Come later in the day. | Print their online tickets. | Wait until the rain stops.
+05-07-04 | We've finished checking the figures. Before we can publish the report, Lara needs to approve the new chart. She'll do that this afternoon if she gets back from her visit in time. | What is still needed before publication? | Approval of the new chart. | A new check of all the figures. | A visit from the report's reader. | A written explanation of the figures.
+04-22-01 | Sorry, when I said to bring a copy, I meant a copy of the booking form, not the receipt. We already have payment details, but we still need your contact number. | Which document does the speaker need? | The booking form. | The receipt. | A bank statement. | A new payment slip.
+04-21-08 | First, pick up a visitor pass from reception. You can keep your coat on, but leave large bags in the lockers. Wait beside the lifts until someone comes to take your group upstairs. | What should visitors do immediately after getting their bags sorted? | Wait near the lifts. | Go upstairs by themselves. | Hand their passes back. | Return to reception for a coat.
+05-13-01 | Thanks for calling. Eva isn't at her desk. She'll be back before lunch, but she has a meeting then. If you need an answer today, email her the details and she'll reply after the meeting. | What does the speaker recommend doing now? | Email Eva the details. | Call Eva during the meeting. | Wait at Eva's desk until lunch. | Ask Eva to cancel her meeting.
+[B2 vocabulary]
+06-08-01 || The budget is provisional. What does this imply? | It may change when the figures are confirmed. | It must be spent in equal parts. | It has received final approval. | It includes only money already spent.
+05-18-01 || The team prepared a contingency plan. What is it for? | Dealing with an unexpected problem. | Recording expenses already paid. | Setting everyone's normal weekly hours. | Explaining the original aim of the project.
+06-10-01 || Which sentence communicates the refusal most diplomatically in a first email to a client? | We’re unable to offer that date, but we can suggest alternatives. | That date is out of the question. | Pick another date if you want our help. | Your request makes no sense for us.
+06-12-01 || The second survey corroborates the finding. What does it do? | Provides further evidence for the finding. | Offers an unrelated explanation. | Replaces the finding with a prediction. | Makes the finding impossible to test.
+05-19-01 || Sales leveled off after a sharp rise. What happened next? | They stayed around the same level. | They fell back to where they began. | They began rising more quickly. | They alternated between steep falls and rises.
+05-20-01 || We accepted the trade-off of higher costs for better reliability. What did we accept? | Giving up some savings to gain reliability. | Receiving both benefits at no extra cost. | Paying a fee to cancel the purchase. | Delaying the decision until costs fall.
+[B2 grammar]
+06-01-01 || If we had seen the warning, we ___ the machine before it broke. | would have stopped | would stop | will have stopped | had stopped
+06-02-01 || If I had taken that job last year, I ___ in Berlin now. | would be living | would have lived | will have lived | had lived
+06-03-01 || Her coat and shoes are dripping. It ___ heavily on her way here. | must have rained | should have rained | needn't have rained | would rather have rained
+06-04-01 || By the time the next group arrives, we ___ all the equipment. | will have tested | had tested | have been tested | would have been tested
+06-05-01 || We ___ before the shop reopened. A local electrician did the work. | had the lights replaced | made the lights replace | had replaced the lights ourselves | got the lights replace
+06-07-01 || Only after the second inspection ___ the cause of the fault. | did we discover | we did discover | we had discover | did we discovered
+[B2 reading]
+06-12-01 | Volunteers who chose to use a planning app completed more tasks than those who did not. The organizers described the app as effective, although both groups set their own schedules and the study did not measure how motivated participants were beforehand. | What is the strongest reason to be cautious about the organizers' conclusion? | People who chose the app may already have been more motivated. | Tasks were recorded only for people who did not use the app. | The study shows the app made every volunteer more productive. | Setting one's own schedule prevents anyone from completing tasks.
+06-11-01 | Some residents argue that converting parking spaces into a park will hurt local shops. Yet the existing spaces are usually full of cars left there all day by commuters. A park may draw more people who actually spend time on the street. | How does the writer respond to the residents' objection? | By questioning whether the existing spaces benefit shops. | By saying that shoppers never arrive by car. | By promising to build another car park nearby. | By claiming the shops do not need new customers.
+06-08-06 | A shorter working week could improve retention, provided managers reduce workloads alongside scheduled hours. Without that change, staff may spend their supposed day off catching up on work. The proposal is worth testing with this safeguard in place. | What condition does the writer place on testing the proposal? | Reduce the amount of work staff must do. | Let staff choose which tasks to record as overtime. | Keep weekly working hours the same. | Ask staff to catch up on their day off.
+05-12-01 | The new booking system must send confirmation messages for paid reservations. It may also send reminders, subject to budget approval. Parents should be able to change contact details without changing an existing reservation. | Which feature is explicitly optional? | Sending reminders. | Confirming paid reservations. | Allowing contact details to be edited. | Preserving a booking when the contact details change.
+05-20-01 | The cheaper printer consumes more ink. This difference matters little for teams that print occasionally, but at the design studio's current volumes the savings on the purchase would disappear within months. The studio intends to print at the same rate next year. | What does the comparison imply for the studio? | A higher purchase price may cost less overall. | The purchase price will determine all long-term costs. | Printing less will make the cheap printer use more ink per page. | Both options will cost the same after several months.
+06-09-01 | The data show a fall in complaints after the redesign. Even so, the company shortened its complaints form at the same time. Some customers found it harder to explain complicated problems through the new form. | What role does “Even so” play here? | It introduces a reason to question how the drop should be interpreted. | It identifies the sole cause of the drop in complaints. | It adds further support for the redesign's success. | It marks when the redesign took place.
+[B2 listening]
+06-20-07 | @b2-u20-audio-0101 | What has the panel agreed to do before deciding whether to start the pilot? | Calculate staffing costs. | Open at weekends for two weeks. | Ask customers to vote on opening hours. | Extend the pilot to cover more weekends.
+06-20-10 | I'm in favor of moving the training online for teams that have good equipment at home. My concern is that making it the only option would exclude some part-time staff. For now, I would keep at least one in-person group. | Which policy best reflects the speaker's position? | Offer online training while retaining an in-person option. | Switch every team to online training. | Limit online training to employees who work part-time. | Keep all training in person until everyone has new equipment.
+06-18-01 | That's an important question about costs. The figure I showed covers installation, but we still need to price maintenance. So I wouldn't use that figure to compare the full cost of the two proposals yet. | Why does the speaker advise against a cost comparison now? | The speaker's figure leaves out ongoing maintenance. | The installation price has already changed. | The proposals include identical maintenance prices. | The audience has not received the installation figures.
+05-18-01 | Our supplier is confident that the new parts will arrive on Wednesday. Even so, we should keep the backup supplier available until the parts are inspected. Getting the boxes on time won't help if the parts inside don't fit. | When does the speaker want to release the backup supplier? | After the delivered parts have passed inspection. | As soon as the supplier confirms a date. | When the boxes reach the warehouse. | Before the parts arrive on Wednesday.
+06-19-01 | We could accept a later delivery date if you send half the order next week. That would cover our immediate needs. If splitting the order increases shipping costs, we'd need to agree who pays the difference. | What is still open to negotiation? | Who would cover any extra shipping costs. | Whether part of the order is needed next week. | Whether there is an order already in place. | Which product will be included in the shipment.
+06-20-04 | Help desk calls have fallen since we introduced the guide. I'd hesitate to give the guide all the credit, though. We also fixed the login problem that accounted for nearly half our calls last month. | Why is the speaker cautious about crediting the guide? | A separate fix could explain part of the decrease. | The company stopped counting login calls last month. | Most callers said they had not received the guide. | The guide has been withdrawn since its launch.

@@ -5,11 +5,16 @@ export const destinations = ['vocabulary', 'grammar', 'reading', 'listening', 's
 export type Destination = typeof destinations[number]
 export type Route = { page: 'home' } | { page: 'curriculum' } | { page: 'chapter'; chapter: string } |
   { page: 'settings' } | { page: 'account' } |
+  { page: 'placement'; id?: string; results?: boolean } |
   ({ page: 'study' } & Workspace) | { page: 'library'; destination: Destination; chapter?: string; id?: string } |
   { page: 'practice'; chapter: string; group: string; id: string }
 
 export const CHAPTER_PATH = '#/curriculum/'
 export const RESUME_KEY = 'english-connection.resume.v1'
+
+export function placementLink(id?: string, results = false) {
+  return id ? '#/placement/' + (results ? 'results/' : 'test/') + id : '#/placement'
+}
 
 export function studyLink(work: Workspace): string {
   return CHAPTER_PATH + [work.chapter, work.kind, work.id, work.index].map(encodeURIComponent).join('/')
@@ -27,6 +32,9 @@ export function parseRoute(hash: string): Route {
   if (hash === '#/curriculum') return { page: 'curriculum' }
   if (hash === '#/settings') return { page: 'settings' }
   if (hash === '#/account') return { page: 'account' }
+  if (hash === '#/placement') return { page: 'placement' }
+  const placement = /^#\/placement\/(test|results)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(hash)
+  if (placement) return { page: 'placement', id: placement[2], results: placement[1] === 'results' }
   const parts = /^#\/([a-z]+)(?:\/(ec-v\d+-u\d+))?(?:\/([^/]+))?(?:\/([^/]+))?$/.exec(hash)
   if (parts) {
     const [, name, chapter, resource, activity] = parts

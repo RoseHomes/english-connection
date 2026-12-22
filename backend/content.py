@@ -1,4 +1,5 @@
 """Validated source contracts and adapters for the observed chapter edition."""
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
@@ -15,6 +16,10 @@ AUDIO_TYPES = frozenset("""
 listening_letter spelling_dictation code_dictation listen_spelling sentence_dictation
 listening_comprehension listen_choice listen_number listen_time
 """.split())
+
+
+def normalize_reference(text):
+    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 STEP_REFS = {
     "exercise": "exercise_id", "example_card": "example_id", "vocabulary_card": "vocabulary_id",
     "reading_card": "reading_id", "dialogue_card": "dialogue_id", "explanation": "text_th",
@@ -100,6 +105,7 @@ class Exercise(Identified):
     grading: Literal["exact_choice", "exact_case_sensitive", "reference_match_else_review", "self_review"]
     options: list[str] | None = None
     resource_id: str | None = None
+    accepted_answers: list[str] = Field(default_factory=list, max_length=12)
 
     @model_validator(mode="after")
     def check_rules(self):
@@ -109,6 +115,11 @@ class Exercise(Identified):
             raise ValueError("Choice items require unique options containing the reference answer")
         if self.availability == "requires_approved_audio" and not self.audio_id:
             raise ValueError("Audio-dependent items require an audio reference")
+        if self.accepted_answers:
+            answers = [normalize_reference(answer) for answer in [self.answer, *self.accepted_answers]]
+            if (self.grading != "reference_match_else_review" or not all(answers)
+                    or len(set(answers)) != len(answers)):
+                raise ValueError("Alternative answers require unique, non-empty reference-matched responses")
         return self
 
 

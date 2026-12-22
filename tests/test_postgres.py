@@ -25,7 +25,7 @@ def engine():
         name = conn.scalar(text("SELECT current_database()"))
         if not name.endswith("_test"):
             pytest.fail("TEST_DATABASE_URL must point to a separate database ending in _test")
-        assert conn.scalar(text("SELECT version_num FROM english_connection.alembic_version")) == "0003_learning_events"
+        assert conn.scalar(text("SELECT version_num FROM english_connection.alembic_version")) == "0004_placement_attempt"
     yield engine
     engine.dispose()
 

@@ -100,3 +100,16 @@ prerequisites = sa.Table(
     sa.ForeignKeyConstraint(["chapter_id", "version_id"],
                             [fk("chapter_version", "chapter_id"), fk("chapter_version", "version_id")]),
 )
+
+placement_attempts = sa.Table(
+    "placement_attempt", metadata,
+    sa.Column("id", sa.Uuid, primary_key=True),
+    sa.Column("user_id", sa.Uuid),
+    sa.Column("guest_id", sa.Text),
+    sa.Column("started_at", sa.DateTime(timezone=True)),
+    sa.Column("finished_at", sa.DateTime(timezone=True)),
+    sa.Column("bank_version", sa.Integer),
+    sa.Column("items", JSONB),
+    sa.Column("result", JSONB),
+    sa.Column("chosen_chapter", sa.ForeignKey(fk("chapter", "id"))),
+)

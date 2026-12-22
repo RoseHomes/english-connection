@@ -1,12 +1,25 @@
 # English Connection
 
-A Thai-first workspace for the source curriculum. React and Vite serve the interface, and FastAPI serves study content and grades exercises using PostgreSQL. Learners can study as guests or use a verified Supabase account to sync progress, bookmarks, mistakes and daily spaced review across devices. Display preferences stay in the browser.
+A Thai-first English course spanning A1–B2. Six volumes contain **132 chapters, 1,587 lessons, 27,528 exercises across 33 formats, and 15,270 media references**. Learners can work through guided lessons, browse the skill libraries, practice with flashcards and spaced review, record and compare their speech, or take chapter checkpoints. The optional 40-question placement test recommends a starting chapter and prerequisites. Guests can study immediately. Verified Supabase accounts synchronize study progress, bookmarks, mistakes, review and placement history across devices.
 
 - [Content audit](docs/content-audit.md)
 - [Architecture and database plan](docs/architecture.md)
 - [Database schema and role inventory](docs/database-schema.md)
 - [Redesign, exercise coverage, and verification](docs/ui-redesign.md)
 - [Audio technology, sample review, and publication](docs/audio.md)
+- [Placement test and curriculum alignment](docs/placement.md)
+- [Release and verification record](docs/final-audit.md)
+
+## Stack and layout
+
+| Area | Versions and files |
+| --- | --- |
+| Web | React and React DOM 19.3.1, TypeScript 5.9.3, Vite 7.3.8, Supabase JS 2.120.1, and idb-keyval 6.3.0. Source is in `frontend/src/`. |
+| API and database | Python 3.13, FastAPI 0.168.0, Starlette 1.10.0, SQLAlchemy 2.0.59, psycopg 3.3.10, Pydantic 2.14.4, Alembic 1.20.1, and production PostgreSQL 17.12. Runtime modules are in `backend/`, migrations in `backend/migrations/`, and packaged review and placement data in `backend/data/`. |
+| Tooling | The verified local toolchain used Python 3.13.3, Node 22.15.0, npm 10.9.2, Uvicorn 0.56.0, and Playwright 1.66.0. Backend tests are in `tests/` and browser tests in `frontend/e2e/`. |
+| Content and media | The private chapter sources are in `docs/chapter/`. Maintenance tools in `scripts/` import chapter revisions and generate, audit, and publish media. Curriculum audio is served by Supabase Storage. Placement clips ship with the API. |
+
+The lockfiles are `frontend/package-lock.json` and `requirements.lock`. FastAPI grades using the active curriculum revision. The browser stores display preferences and a retryable study-sync queue in local storage and IndexedDB. Placement grading, attempt ownership, and progress through an assessment are server-side.
 
 ## Deploy on Vercel
 
@@ -31,16 +44,20 @@ Set the Vercel build variable **`VERCEL_FASTAPI_STATIC_CDN`** to **`1`** in each
 
 ### Enable accounts and email
 
-1. Apply Alembic revision `0003_learning_events` with the private migration URL after verifying the target. Confirm that `ec_runtime` has the grants in `scripts/grant_runtime.sql`. Keep `english_connection` out of Supabase Data API exposed schemas.
-2. Set **`SUPABASE_URL`** to the HTTPS project URL and **`SUPABASE_PUBLISHABLE_KEY`** to the project's `sb_publishable_…` key in Vercel's runtime environment and the ignored local `.env` when needed. Use the same Supabase project as `DATABASE_URL`. The account config route sends these public values to the browser. Service-role credentials and JWT signing keys are never required by the app.
-3. In Supabase Authentication, enable the email provider, sign-ups and **Confirm email**. Enable **Secure email change** and set the minimum password length to at least eight. Set **Site URL** to the canonical production origin and allow the exact URLs `https://YOUR_HOST/?auth=confirm` and `https://YOUR_HOST/?auth=recovery`. Add the corresponding explicit URLs for authorized development or preview origins. [Supabase password auth](https://supabase.com/docs/guides/auth/passwords) · [Redirect URL settings](https://supabase.com/docs/guides/auth/redirect-urls)
-4. Set up custom SMTP with a verified sender domain for production. Keep the Supabase confirmation URL in the signup, recovery and email-change templates. Disable click tracking for these links at the email provider. Verify delivery and complete one signup and reset using the production origin. [SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
+1. Production already runs Alembic revision `0004_placement_attempt`, with `ec_runtime` grants and the corrected chapters active. For a new database, apply the migrations and `scripts/grant_runtime.sql` after verifying the target. Keep `english_connection` out of Supabase Data API exposed schemas.
+2. Set **`SUPABASE_URL`** to the HTTPS project origin, such as `https://PROJECT_REF.supabase.co`, and **`SUPABASE_PUBLISHABLE_KEY`** to the project's `sb_publishable_…` key in Vercel's runtime environment and the ignored local `.env` when needed. Use the same Supabase project as `DATABASE_URL`. FastAPI appends the Auth endpoint path. Verify that `/api/v1/account/config` returns the project origin and that the project's `/auth/v1/settings` responds. The app uses the publishable key.
+3. Production Auth reports that email signup is enabled and confirmation is required. In the project dashboard, use the canonical website as the **Site URL** and allow the exact callback URLs `https://YOUR_HOST/?auth=confirm` and `https://YOUR_HOST/?auth=recovery`. Keep secure email change enabled and set the minimum password length to at least eight. [Supabase password auth](https://supabase.com/docs/guides/auth/passwords) · [Redirect URL settings](https://supabase.com/docs/guides/auth/redirect-urls)
+4. Check the production SMTP provider and sender in the Supabase dashboard, then verify email delivery from the deployed website. The public Auth configuration does not verify the mail transport. Keep the Supabase links in the signup, recovery and email-change templates and disable link tracking for those messages. [SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp) · [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 
-Guests can keep learning when account configuration is absent. To import prior progress, sign in on the original browser and use **นำเข้าความคืบหน้า** in Settings. Pending changes stay in the signed-in account's browser queue and retry when the device reconnects or the learner selects retry. Account pages read from the local account cache while offline.
+Guests can keep learning when account configuration is absent. To import prior progress, sign in on the original browser and use **นำเข้าความคืบหน้า** on the Account page. Pending changes stay in the signed-in account's browser queue and retry when the device reconnects or the learner selects retry. Account pages read from the local account cache while offline.
 
-The read-only `backend/data/review-index.json` is a deployment input. It contains chapter revisions, review notes, and exercise IDs. When publishing a new curriculum edition, run `python -m scripts.review_index` from a private checkout with the source chapters and include the refreshed index with the application. The production build uses the bundled index and FastAPI serves a review set only when its revision matches Supabase.
+The optional placement test starts at `/placement`. Each submitted or skipped question saves to the server. Signed-in learners can resume on another device and bring guest placement attempts into their account from the placement page on the original browser.
 
-After the first deployment, open a chapter directly, refresh it, and submit an answer. Check that `/api/v1/catalog` returns JSON with 132 chapters and that an unknown `/api/v1/*` route returns 404. Git and Vercel ignore the private source, backups, and local environment files. The public CA and derived review index must be included in the repository.
+Set **`EC_AUDIO_STORE`** in Vercel to the HTTPS base URL of the project's public `curriculum-audio` bucket. Keep generation models, the local cache and Storage upload credentials in the private maintenance environment. Vercel's upload allowlist and function inclusions package `backend/data/review-index.json`, the pooler CA, the server-side placement bank and the placement audio directory.
+
+The bundled review index matches the active revision of each corrected chapter. When publishing a future edition, regenerate it with `python -m scripts.review_index` from the private source checkout. FastAPI serves review sets when the bundled revision matches Supabase. Keep the private curriculum sources, backups and local environment files outside the deployment.
+
+On the deployed website, open and refresh a direct chapter link, check a corrected answer and review set, and open `/placement`. Confirm 132 entries in `/api/v1/catalog` and a 404 for an unknown API path.
 
 ## Local setup on Windows
 
@@ -100,6 +117,8 @@ Verified with Python 3.13.3, Node 22.15.0, npm 10.9.2, Docker Engine 29.7.2, Pos
 
 ## Verification
 
+The release record contains 37 passing Python tests, 7 frontend unit tests, 56 browser tests and 2 compiled-entry-point smoke tests. The closure check covered only the three activated revisions, their review sets and media, and the deployment allowlist and build. [Release and verification record](docs/final-audit.md)
+
 ```powershell
 .venv/Scripts/python -m ruff check backend scripts tests
 .venv/Scripts/python -m pytest
@@ -115,6 +134,8 @@ The browser tests use installed Chrome and expect the running frontend, FastAPI,
 For a production-style smoke test, install `requirements.lock` for the local Uvicorn runner and build the frontend. Export the **transaction-pooler** `DATABASE_URL` in the shell, then run `.venv/Scripts/python -m uvicorn backend.vercel:app --host 127.0.0.1 --port 8080`. This serves the compiled files and API on port 8080 without Vite's development proxy.
 
 The PostgreSQL tests require a separate migrated database whose name ends in `_test`. They use synthetic records. Set `TEST_DATABASE_URL` to its migration-role URL and `TEST_RUNTIME_DATABASE_URL` to its restricted runtime URL. For learner foreign key tests, initialize the Supabase Auth schema in the isolated database before migrating. Missing test URLs cause the relevant integration tests to skip.
+
+Run `.venv/Scripts/python -m scripts.editorial_audit` to generate six private per-volume ledgers and source hashes. Run `local/audio-venv/Scripts/python -m scripts.audit_audio` to verify every cache asset against the pinned audio recipe and decode each MP3. The default reports live in ignored `local/final-audit/`.
 
 For the real Auth browser test, point `EC_BROWSER_URL` at a running app backed by an isolated Supabase Auth and PostgreSQL instance with the curriculum imported, and set `EC_TEST_MAILPIT` to its Mailpit HTTP origin. The test creates randomized accounts and follows actual signup and recovery email links. Use a disposable mail sink and Auth instance for this test.
 
@@ -134,4 +155,8 @@ docker cp english-connection-local:/tmp/english_connection.dump local/english_co
 ```
 
 Validate backup restoration in a fresh, separately named database first. Restore the corresponding Supabase Auth data before the learner foreign key, then restore the app schema and reapply reviewed role grants. Verify the Alembic marker and compare chapter IDs and published version hashes against the source inventory. Restore learner events and Auth subjects from the same backup point.
+
+## Known limitations
+
+Placement estimates recognition and comprehension for course entry. The estimate has no human-rated CEFR calibration. Speaking practice uses reference audio and browser-local recording and replay. Curriculum loads and placement submissions need a connection. Owner-led language and listening checks continue during use. When a saved study step references a previous chapter revision, the app opens the chapter so the learner can choose where to resume. Prior study events and revisions remain available.
 

@@ -14,7 +14,7 @@ Baseline browser captures are under `local/ui-redesign/before/`. The running app
 | Media | media | Accurate readiness and local speaking alternatives |
 | Vocabulary, grammar, writing, review, saved items, progress and settings | No dedicated baseline routes | Dedicated destinations backed by source or device-local records |
 
-Read-only verification matched all 132 published revisions and their source bytes and records. The six volumes each contain 22 chapters. The corpus has 1,587 lessons (1,574 structured and 13 compact), 4,470 vocabulary senses across 2,505 distinct spelling/POS forms, 6,172 examples, 663 dialogues, 397 readings, 27,528 exercises, 396 formative checkpoints plus 132 aggregate checkpoints, 528 review sets, 131 prerequisite edges, and 15,270 pending audio requests. The private schema is at `0002_private_acl` with 15 tables and 48 validated constraints. The runtime role can read media state but lacks review-set and media-payload SELECT.
+At the redesign baseline, read-only verification matched all 132 published revisions to their source at database revision `0002_private_acl`. The six volumes each contain 22 chapters. Current production includes ready audio, account synchronization and placement. [Current release verification](final-audit.md)
 
 ## References
 
@@ -113,7 +113,7 @@ Using the root configuration already set up for Supabase, generate the index and
 npm.cmd --prefix frontend run dev
 ```
 
-Open http://127.0.0.1:5173. The approved-audio branch expects a reviewed file using the version-and-ID path described in the README. Production currently reports all 15,270 requests pending. The available-media capture uses a browser fixture. The backend playback and grading tests use a synthetic file and an isolated local PostgreSQL database.
+Open http://127.0.0.1:5173. The redesign's available-media capture used a browser fixture and its backend playback tests used an isolated database. Production audio now uses hosted Storage objects. [Current audio setup](audio.md)
 
 ## Verification results
 

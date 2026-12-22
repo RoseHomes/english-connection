@@ -85,3 +85,15 @@ def test_duplicate_ids_and_invalid_records(tmp_path):
 def test_grade(rule, reference, submitted, result):
     assert grade({"grading": rule, "answer": reference}, submitted) == result
 
+
+def test_grade_accepts_editorial_variants_without_guessing_equivalence():
+    clock = {"grading": "reference_match_else_review", "answer": "1:15",
+             "accepted_answers": ["01:15", "๑:๑๕", "๐๑:๑๕"]}
+    for response in ("1:15", "01:15", "๑:๑๕", "๐๑:๑๕"):
+        assert grade(clock, response) == "matches_reference"
+    assert grade(clock, "1:45") == "self_review"
+    form = {"grading": "reference_match_else_review", "answer": "a quarter past one",
+            "accepted_answers": ["quarter past one"]}
+    assert grade(form, "Quarter past one") == "matches_reference"
+    assert grade(form, "quarter to one") == "self_review"
+

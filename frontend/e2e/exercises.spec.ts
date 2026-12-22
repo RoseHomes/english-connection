@@ -36,7 +36,7 @@ for (const [name, { chapter, activity }] of representatives) {
     const version = '?version=' + definition.version
     const data = await (await request.get(exercisePath + version)).json()
     expect(data.type).toBe(type)
-    for (const field of ['answer', 'reference', 'grading', 'explanation_th', 'questions']) {
+    for (const field of ['answer', 'accepted_answers', 'reference', 'grading', 'explanation_th', 'questions']) {
       expect(field in data).toBe(false)
       expect(field in (data.reading ?? {})).toBe(false)
     }

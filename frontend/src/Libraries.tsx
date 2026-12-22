@@ -372,7 +372,7 @@ function ActivitySession({ chapter, version, ids, nextHref, reviewRemaining = []
   if (!id) {
     const answered = sequence.flatMap(item => feedbacks[item] ? [feedbacks[item]] : [])
     return <section className="study-panel recap"><CheckCircle2 size={32} /><h2 ref={heading} tabIndex={-1}>สรุปชุดฝึก</h2>
-      <p>ส่งคำตอบ {answered.length} จาก {sequence.length} ข้อที่เปิด · ถูกหรือตรงคำตอบอ้างอิง {answered.filter(item => item.result === 'correct' || item.result === 'matches_reference').length} ข้อ</p>
+      <p>ส่งคำตอบ {answered.length} จาก {sequence.length} ข้อที่เปิด · ตอบถูกหรือใช้คำตอบที่ยอมรับ {answered.filter(item => item.result === 'correct' || item.result === 'matches_reference').length} ข้อ</p>
       <p>ประเมินด้วยตนเอง {answered.filter(item => item.result === 'self_review').length} ข้อ · ข้ามหรือยังไม่พร้อม {sequence.length - answered.length} ข้อ</p>
       {assessment && answered.length > 0 && <ol className="reading-questions">
         {sequence.map((item, i) => feedbacks[item] && <li key={item}>

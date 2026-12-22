@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type ReactNode } from 'react'
+﻿import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ArrowLeft, ArrowRight, BookOpen, BookOpenText, Bookmark, ChartNoAxesColumnIncreasing, ChevronRight,
@@ -12,7 +12,7 @@ import { LearningContext, PREFERENCES, readPreferences, useLearning } from './le
 import { dailyQueue, mastery } from './learningEvents'
 import { useLearningStore } from './learningStore'
 import { libraryNames, SkillPage, SkillPractice } from './Libraries'
-import { CHAPTER_PATH, libraryLink, parseRoute, readLocal, studyLink, writeLocal, type Destination, type Route } from './routes'
+import { CHAPTER_PATH, libraryLink, parseRoute, placementLink, readLocal, studyLink, writeLocal, type Destination, type Route } from './routes'
 import { Loading, RequestError, useRequest } from './shared'
 import { Study } from './Study'
 import { Empty, matches, PageHeading, Picker, PlaybackSpeedControl, SaveButton, SearchField, TranslationControl } from './ui'
@@ -20,12 +20,15 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/noto-sans-thai'
 import './style.css'
 
-type NavItem = [id: 'home' | 'curriculum' | 'settings' | 'account' | Destination, text: string, icon: LucideIcon]
+const Placement = lazy(() => import('./Placement').then(module => ({ default: module.Placement })))
+
+type NavItem = [id: 'home' | 'curriculum' | 'settings' | 'account' | 'placement' | Destination, text: string, icon: LucideIcon]
 const navigation: { group: string; items: NavItem[] }[] = [
   { group: 'เรียนรู้', items: [['home', 'หน้าแรก', Compass], ['curriculum', 'หลักสูตร', BookOpen], ['vocabulary', 'คำศัพท์', Layers], ['grammar', 'ไวยากรณ์', Languages]] },
   { group: 'ฝึกทักษะ', items: [['reading', 'การอ่าน', BookOpenText], ['listening', 'การฟัง', Headphones], ['speaking', 'การพูด', Mic],
     ['writing', 'การเขียน', PencilLine], ['dialogues', 'บทสนทนา', MessagesSquare]] },
   { group: 'การเรียนของฉัน', items: [['review', 'ทบทวน', RotateCcw], ['assessments', 'แบบประเมิน', ClipboardCheck],
+    ['placement', 'วัดระดับภาษา', GraduationCap],
     ['progress', 'ความคืบหน้า', ChartNoAxesColumnIncreasing], ['saved', 'รายการบันทึก', Bookmark]] },
   { group: '', items: [['settings', 'ตั้งค่า', Settings], ['account', 'บัญชี', UserRound]] },
 ]
@@ -79,6 +82,7 @@ function Home() {
               : resume && sameVersion ? <a className="button primary" href={studyLink(resume)}>กลับไปที่ขั้นเดิม <ArrowRight size={18} /></a>
               : <a className="button primary" href={active ? CHAPTER_PATH + active.id : '#/curriculum'}>{resume ? 'เปิดบทเรียน' : 'เริ่มบทแรก'} <ArrowRight size={18} /></a>}
             <a className="hero-link" href="#/curriculum">ดูหลักสูตร <ChevronRight size={15} /></a>
+            {!resume && <a className="hero-link" href={placementLink()}>วัดระดับภาษา <ChevronRight size={15} /></a>}
           </div>
         </div>
         <div className="study-art" aria-hidden="true">
@@ -220,7 +224,7 @@ function ProgressPage() {
     <div className="metric-grid">
       <article><CircleCheck size={23} /><strong>{finished}{total != null && <small> / {total}</small>}</strong><span>บทเรียนที่เปิดครบทุกขั้นและดูสรุป</span></article>
       <article><PencilLine size={23} /><strong>{scored.length}</strong><span>ครั้งที่ส่งคำตอบ</span></article>
-      <article><ClipboardCheck size={23} /><strong>{graded ? Math.round(100 * correct / graded) + '%' : '—'}</strong><span>ตอบถูกหรือตรงคำตอบอ้างอิง {correct} / {graded}</span></article>
+      <article><ClipboardCheck size={23} /><strong>{graded ? Math.round(100 * correct / graded) + '%' : '—'}</strong><span>ตอบถูกหรือใช้คำตอบที่ยอมรับ {correct} / {graded}</span></article>
       <article><RotateCcw size={23} /><strong>{reviewTimes.filter(at => at >= from).length}</strong><span>ครั้งที่ทบทวน</span></article>
       <article><Layers size={23} /><strong>{cards.filter(card => card.kind === 'vocabulary' && mastery(card) === 'mastered').length}</strong><span>คำศัพท์ที่จำได้ระยะยาวทั้งหมด</span></article>
       <article><CircleCheck size={23} /><strong>{scored.filter(item => item.result === 'incorrect').length}</strong><span>ครั้งที่ตอบผิด</span></article>
@@ -228,7 +232,7 @@ function ProgressPage() {
     <section className="resource-panel"><h2>คำตอบล่าสุด</h2>
       {scored.length ? <ul className="simple-list">{scored.slice(-12).reverse().map((item, index) => <li key={item.at + ':' + index}>
         <a href={item.href}><span><strong>{item.title}</strong><small>{new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium' }).format(item.at)} · {
-          ({ correct: 'ถูกต้อง', incorrect: 'ตอบผิด', matches_reference: 'ตรงคำตอบอ้างอิง', self_review: 'ตรวจด้วยตนเอง' })[item.result]}</small></span><ArrowRight size={17} /></a>
+          ({ correct: 'ถูกต้อง', incorrect: 'ตอบผิด', matches_reference: 'คำตอบที่ยอมรับ', self_review: 'ตรวจด้วยตนเอง' })[item.result]}</small></span><ArrowRight size={17} /></a>
       </li>)}</ul> : <Empty title="ยังไม่มีคำตอบในช่วงเวลานี้"><a className="button" href="#/writing">ไปที่แบบฝึกเขียน</a></Empty>}
     </section>
   </>
@@ -302,6 +306,10 @@ function App() {
   let content: ReactNode
   if (account.recovery || route.page === 'account') content = <AccountPage account={account} />
   else if (route.page === 'settings') content = <SettingsPage />
+  else if (route.page === 'placement') content = account.ready
+    ? <Suspense fallback={<Loading />}><Placement key={(account.session?.user.id ?? 'guest') + (route.id ?? '')}
+      route={route} token={account.session?.access_token} /></Suspense>
+    : <Loading />
   else if (!learning.ready) content = <Loading />
   else if (route.page === 'home') content = <Home />
   else if (route.page === 'curriculum') content = <Curriculum />

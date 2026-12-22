@@ -9,7 +9,7 @@ import { libraryLink } from './routes'
 
 export const results = {
   correct: 'ถูกต้อง', incorrect: 'ลองเทียบกับคำตอบด้านล่าง',
-  matches_reference: 'ตรงกับคำตอบอ้างอิง', self_review: 'เปรียบเทียบคำตอบด้วยตนเอง',
+  matches_reference: 'คำตอบที่ยอมรับ', self_review: 'เปรียบเทียบคำตอบด้วยตนเอง',
 }
 const unavailable = {
   audio_unavailable: 'แบบฝึกหัดนี้รอเสียงที่ผ่านการตรวจสอบ',
@@ -95,7 +95,7 @@ export function Practice({ data, endpoint, chapter, version, href, attemptKey, a
       <Reader reading={{ ...data.reading, questions: [] }} chapter={chapter} allowed={false} questions={false} glossary={false} />
     </details>}
     <p className="activity-label">{exerciseNames[data.type] ?? data.type}</p>
-    <p id={promptId} className="prompt">{data.prompt}</p>
+    <p id={promptId} className={blank ? 'sr-only' : 'prompt'}>{data.prompt}</p>
     {data.status === 'ready' && data.audio_url && <AudioState state={data.media_state} url={data.audio_url} onReady={setAudioReady} />}
     {data.status === 'speaking_practice' ? <SpeakingPractice text={data.speaking_example} hint={data.speaking_hint}
       media={data.audio_url ? data : undefined} rehearsal /> : data.status !== 'ready' ? <>
@@ -125,7 +125,8 @@ export function Practice({ data, endpoint, chapter, version, href, attemptKey, a
         <div className="inline-actions"><button type="button" className="ghost" onClick={() => { setPicked([]); setEnding('') }}><RotateCcw size={15} />ล้างคำ</button>
           <button type="button" className="ghost" onClick={() => { setResponse(answer); setEditingOrder(true) }}>พิมพ์ประโยคเอง</button></div>
       </fieldset> : blank ? <label className="inline-blank">
-        <span>{data.prompt.slice(0, blank.index)}</span><input aria-label="คำในช่องว่าง" value={response} maxLength={2000} disabled={busy || !!feedback}
+        <span>{data.prompt.slice(0, blank.index)}</span><input aria-label="คำในช่องว่าง" aria-describedby={promptId}
+          value={response} maxLength={2000} disabled={busy || !!feedback}
           onChange={event => setResponse(event.target.value)} /><span>{data.prompt.slice(blank.index + blank[0].length)}</span>
       </label> : <label className="response">คำตอบของคุณ
         {longAnswer.has(data.type) || editingOrder

@@ -178,9 +178,9 @@ def register_routes(app, connection):
     database = Depends(connection)
 
     @app.middleware("http")
-    async def account_cache_control(request: Request, call_next):
+    async def private_cache_control(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/api/v1/account/"):
+        if request.url.path.startswith(("/api/v1/account/", "/api/v1/placement/")):
             response.headers["Cache-Control"] = "private, no-store"
         return response
 
